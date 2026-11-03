@@ -9,8 +9,8 @@ import { formatCalendarDate } from '../utils/calendarDate';
 interface Props { onBack: () => void }
 
 export function NotificationsScreen({ onBack }: Props) {
-  const { trips, isDarkMode } = useAppContext();
-  const waitlistedTrips = trips.filter((trip) => trip.status === 'waitlist');
+  const { trips, isDarkMode, authSession } = useAppContext();
+  const waitlistedTrips = authSession ? [] : trips.filter((trip) => trip.status === 'waitlist');
 
   return (
     <View style={[styles.screen, isDarkMode && { backgroundColor: darkPalette.background }]}>

@@ -12,6 +12,7 @@ import { formatCalendarDate, isBookableDate } from '../utils/calendarDate';
 import { searchStudentTrips } from '../services/studentTripService';
 import type { StudentTrip } from '../types/studentTrips';
 import { SeatBookingScreen } from './SeatBookingScreen';
+import { SlotWishlistActions } from '../components/SlotWishlistActions';
 
 type PickerType = 'route' | 'origin' | 'destination' | 'date' | 'slot';
 interface PickerOption { value: string; label: string; description?: string }
@@ -207,6 +208,7 @@ export function TripSearchScreen({ onBack }: Props) {
                   action={() => setBookingTrip(trip)} actionLabel={trip.availableSeats ? 'Chọn ghế' : 'Hết ghế'} actionDisabled={trip.availableSeats === 0} />;
               })}
               {!liveTrips.length ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Không tìm thấy chuyến phù hợp</Text></View> : null}
+              {selectedRoute && originStop && destinationStop ? <SlotWishlistActions key={[routeId, origin, destination, travelDate, slot, liveTrips.map(trip => trip.tripId + ':' + trip.availableSeats).join(',')].join('/')} trips={liveTrips} selectedSlot={slot ? Number(slot) : undefined} routeId={selectedRoute.routeId} boardingStopId={originStop.stopId} alightingStopId={destinationStop.stopId} date={travelDate} /> : null}
             </View> : null}
           {hasSearched && isDemo ? (
             <View style={styles.results}>

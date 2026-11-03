@@ -6,6 +6,7 @@ import { loginAdmin, logoutAdmin, refreshAdminSession, type AdminSession } from 
 import { createAdminDownload, createAdminGet, createAdminWrite } from './services/apiClient'
 import UsersPage from './pages/UsersPage'
 import VehiclesPage from './pages/VehiclesPage'
+import ReportsPage from './pages/ReportsPage'
 
 const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'overview', icon: '▦', label: 'Tổng quan' },
@@ -15,7 +16,6 @@ const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'users', icon: '♙', label: 'Người dùng' },
   { id: 'reports', icon: '▥', label: 'Báo cáo' },
 ]
-
 
 export default function App() {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null)
@@ -92,17 +92,18 @@ export default function App() {
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
       <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview') }}><span className="brand-mark">S</span><span>Seat<span className="brand-light">Chain</span></span></a>
 
-      <div className="workspace"><span className="workspace-dot" /> FU HCM ↔ FU Tân Uyên </div>
-
-      <nav>{nav.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => { setPage(item.id); setMobileNav(false) }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="user-row"><div className="avatar">AD</div><div><strong>{adminSession.fullName}</strong><small>{adminSession.email}</small></div></div></div>
+      <nav id="admin-navigation" aria-label="Điều hướng quản trị">{nav.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => { setPage(item.id); setMobileNav(false) }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
+      <div className="sidebar-bottom">
+        <button type="button" className="nav-item sidebar-signout" disabled={isSigningOut} aria-busy={isSigningOut} onClick={() => { void handleSignOut() }}><span className="nav-icon" aria-hidden="true">↪</span>{isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
+        <div className="user-row"><div className="avatar">AD</div><div><strong>{adminSession.fullName}</strong><small>{adminSession.email}</small></div></div>
+      </div>
     </aside>
     {mobileNav && <button className="backdrop" aria-label="Đóng menu" onClick={() => setMobileNav(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)}>☰</button><div className="breadcrumbs">FU HCM ↔ FU Tân Uyên <span>/</span> <strong>{nav.find((item) => item.id === page)?.label}</strong></div><div className="top-actions"><div className="top-avatar">AD</div><button className="signout-button" disabled={isSigningOut} aria-busy={isSigningOut} onClick={() => { void handleSignOut() }}>{isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></div></header>
+
       <div className="content">
-        <div className="page-heading"><h1>{nav.find(item => item.id === page)?.label}</h1></div>
-        {page === 'users' ? <UsersPage request={apiGet} write={apiWrite} download={apiDownload} /> : page === 'vehicles' ? <VehiclesPage request={apiGet} write={apiWrite} /> : <OperationsPage page={page} request={apiGet} write={apiWrite} />}
+        <button type="button" className="mobile-menu content-menu" aria-label={mobileNav ? 'Đóng menu' : 'Mở menu'} aria-controls="admin-navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(value => !value)}>☰</button>
+        {page === 'reports' ? <ReportsPage request={apiGet} write={apiWrite} /> : page === 'users' ? <UsersPage request={apiGet} write={apiWrite} download={apiDownload} /> : page === 'vehicles' ? <VehiclesPage request={apiGet} write={apiWrite} /> : <OperationsPage page={page} request={apiGet} write={apiWrite} />}
       </div>
     </main>
   </div>

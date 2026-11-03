@@ -50,7 +50,6 @@ export default function EmailAccessPanel({ request, write, download }: { request
     <div className="panel-heading table-heading users-heading"><h2>Email được phép đăng nhập</h2>
       <div className="users-actions"><button className="secondary-button" disabled={loading || saving} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><button className="secondary-button" disabled={downloading} onClick={() => { void downloadTemplate() }}>{downloading ? 'Đang tải…' : 'Tải mẫu Excel'}</button><button className="primary-button" onClick={() => setImporting(true)}>Nhập Excel</button></div>
     </div>
-    <p className="email-access-note">Đăng nhập Google chưa khả dụng.</p>
     {downloadError ? <p role="alert" className="operation-error">{downloadError}</p> : null}
     {loading ? <div role="status" className="users-message">Đang tải…</div> : error ? <div role="alert" className="users-message users-error"><p>{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></div> : <>
       <div className="table-scroll"><table className="users-table"><caption className="users-sr-only">Email được phép đăng nhập</caption>

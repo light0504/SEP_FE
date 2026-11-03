@@ -1,0 +1,31 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useAppContext } from '../context/AppContext';
+
+export function useCrewData<T>(path: string) {
+ const { apiGet, apiPut } = useAppContext();
+ const [data,setData]=useState<T | null>(null); const [loading,setLoading]=useState(true);
+ const [error,setError]=useState(''); const [actionError,setActionError]=useState(''); const [busy,setBusy]=useState(false);
+ const [attempt,setAttempt]=useState(0); const busyRef=useRef(false); const mounted=useRef(true); const version=useRef(0);
+ useEffect(()=>{ mounted.current=true;return()=>{mounted.current=false;version.current++;}; },[]);
+ const reload=useCallback(()=>{setActionError('');setAttempt(n=>n+1);},[]);
+ useEffect(()=>{ const listener=AppState.addEventListener('change',state=>{if(state==='active'&&!busyRef.current)reload();});return()=>listener.remove(); },[reload]);
+ useEffect(()=>{
+  if(busyRef.current)return;
+  const controller=new AbortController(); const current=++version.current;
+  setLoading(true);setError('');
+  apiGet<T>(path,controller.signal).then(value=>{if(!controller.signal.aborted&&current===version.current)setData(value);})
+   .catch(reason=>{if(!controller.signal.aborted&&current===version.current)setError(reason instanceof Error?reason.message:'Không thể tải dữ liệu.');})
+   .finally(()=>{if(!controller.signal.aborted&&current===version.current)setLoading(false);});
+  return()=>controller.abort();
+ },[apiGet,path,attempt]);
+ const write=async(url:string,body:unknown)=>{
+  if(busyRef.current)return;
+  busyRef.current=true;version.current++;setLoading(false);setBusy(true);setError('');setActionError('');
+  try{const value=await apiPut<T>(url,body);if(mounted.current)setData(value);}
+  catch(reason){if(mounted.current){setActionError(reason instanceof Error?reason.message:'Không thể cập nhật.');setAttempt(n=>n+1);}}
+  finally{busyRef.current=false;if(mounted.current)setBusy(false);}
+ };
+ return {data,loading,error:actionError||error,busy,reload,write};
+}
+

@@ -3,7 +3,7 @@ export interface ApiRoute { routeId: number; routeCode: string; name: string; st
 export interface ApiTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number; booked: number;
-  status: 'SCHEDULED' | 'PAUSED'; availableSeats: number;
+  status: 'SCHEDULED' | 'PAUSED'; availableSeats: number; executionStatus?: 'READY' | 'IN_PROGRESS' | 'COMPLETED';
   vehicleId: number | null; driverId: number | null; busAttendantId: number | null; busAttendant: string | null;
   stops: { tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string }[];
 }
@@ -12,3 +12,8 @@ export interface Vehicle {
   vehicleId: number; licensePlate: string; capacity: number; driverId: number; driverName: string;
   busAttendantId: number | null; busAttendantName: string | null; status: 'ACTIVE' | 'INACTIVE';
 }
+
+export interface SlotDemand { date: string; slot: number; tripCount: number; passengerCount: number; bookingCount: number; wishlistCount: number }
+export interface AdminWishlist { wishlistId: number; userId: number; fullName: string; email: string; routeName: string; boardingStop: string; alightingStop: string; date: string; slot: number; status: string }
+
+export interface RecurringTripRule { ruleId: number; routeName: string; vehicle: string; slot: number; time: string; startDate: string; intervalWeeks: number; weekdays: number[]; endType: 'NEVER' | 'UNTIL' | 'COUNT'; untilDate: string | null; occurrences: number | null; generatedCount: number; generatedThrough: string; status: 'ACTIVE' | 'PAUSED' | 'COMPLETED'; lastError: string | null }

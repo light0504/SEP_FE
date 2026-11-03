@@ -5,6 +5,7 @@ import type { ApiRoute, ApiTrip, StopInfo, Vehicle, StaffMember } from '../types
 import Modal from '../components/Modal'
 import TripCreateForm from '../components/TripCreateForm'
 import WeeklyTripCalendar from '../components/WeeklyTripCalendar'
+import RecurringTripRules from '../components/RecurringTripRules'
 import { startOfWeek, todayVN } from '../utils/calendar'
 import '../styles/operations.css'
 
@@ -12,7 +13,7 @@ type FormKind = 'stop' | 'route' | 'trip' | null
 type RoutePoint = { stopId: string; offsetMinutes: number }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Không thể xử lý yêu cầu.'
 
-export default function OperationsPage({ page, request, write }: { page: Exclude<Page, 'users' | 'vehicles'>; request: AdminGet; write: AdminWrite }) {
+export default function OperationsPage({ page, request, write }: { page: Exclude<Page, 'users' | 'vehicles' | 'reports'>; request: AdminGet; write: AdminWrite }) {
   const [routes, setRoutes] = useState<ApiRoute[]>([])
   const [stops, setStops] = useState<StopInfo[]>([])
   const [trips, setTrips] = useState<ApiTrip[]>([])
@@ -80,7 +81,6 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
     return next
   })
 
-  if (page === 'reports') return <section className="panel users-message">Báo cáo chưa khả dụng.</section>
   return <>
     <div className="operation-toolbar">
       <button className="secondary-button" disabled={loading || busy} onClick={() => setAttempt(value => value + 1)}>Tải lại</button>
@@ -102,11 +102,12 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
         </article>)}</section>
         {!routes.length ? <section className="panel users-message">Chưa có tuyến xe.</section> : null}
         <section className="panel stop-directory"><h2>Điểm dừng</h2>{stops.length ? stops.map(stop => <div key={stop.stopId}><strong>{stop.name}</strong><small>{stop.stopCode} · {stop.address}</small></div>) : <p>Chưa có điểm dừng.</p>}</section>
-      </> : <WeeklyTripCalendar trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
+      </> : <WeeklyTripCalendar request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
     </> : null}
 
+    {page === 'trips' && !loading && !error ? <RecurringTripRules request={request} write={write} onChanged={() => setAttempt(value => value + 1)} /> : null}
     {form ? <Modal title={form === 'stop' ? 'Thêm điểm dừng' : form === 'route' ? 'Tạo tuyến' : 'Tạo chuyến'} busy={busy} onClose={close}>
-      {form === 'trip' ? <TripCreateForm routes={routes} vehicles={vehicles} staff={staff} write={write} onBusy={setBusy} onClose={close} onCreated={created => { setForm(null); if (created[0]) setWeek(startOfWeek(created[0].date)); setNotice(`Đã tạo ${created.length} chuyến`); setAttempt(value => value + 1) }} /> : <form onSubmit={submit}>
+      {form === 'trip' ? <TripCreateForm routes={routes} vehicles={vehicles} staff={staff} write={write} onBusy={setBusy} onClose={close} onCreated={created => { setForm(null); if (created[0]) setWeek(startOfWeek(created[0].date)); setNotice(created.length ? `Đã tạo ${created.length} chuyến` : 'Đã lưu lịch lặp'); setAttempt(value => value + 1) }} /> : <form onSubmit={submit}>
         <fieldset disabled={busy} className="operation-fields">
           {form === 'stop' ? <>
             <label>Mã điểm dừng<input required pattern="[A-Za-z0-9_-]+" maxLength={60} value={newStop.stopCode} onChange={event => setNewStop({ ...newStop, stopCode: event.target.value })} /></label>

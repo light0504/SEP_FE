@@ -15,8 +15,9 @@ import { TripSearchScreen } from '../screens/TripSearchScreen';
 import { DriverHomeScreen } from '../screens/DriverHomeScreen';
 import { CrewHomeScreen } from '../screens/CrewHomeScreen';
 import { PasswordLoginScreen } from '../screens/PasswordLoginScreen';
+import { BookingPlansScreen } from '../screens/BookingPlansScreen';
 
-type AppRoute = TabKey | 'trip-search' | 'notifications';
+type AppRoute = TabKey | 'trip-search' | 'notifications' | 'booking-plans';
 type LoginRoute = 'methods' | 'password';
 
 export function AppNavigator() {
@@ -40,15 +41,17 @@ export function AppNavigator() {
   }
 
   const hasBookings = trips.some((trip) => trip.status !== undefined);
-  const tabRoute = route === 'trip-search' || route === 'notifications' ? 'home' : route;
+  const subPage = route === 'trip-search' || route === 'notifications' || route === 'booking-plans';
+  const tabRoute: TabKey = subPage ? 'home' : route as TabKey;
   return (
     <SafeAreaView style={[styles.safe, isDarkMode && { backgroundColor: darkPalette.background }]}>
-      {route === 'home' ? <HomeScreen onOpenBookings={() => setRoute('bookings')} onOpenProfile={() => setRoute('profile')} onOpenTripSearch={() => setRoute('trip-search')} onOpenNotifications={() => setRoute('notifications')} /> : null}
+      {route === 'home' ? <HomeScreen onOpenBookings={() => setRoute('bookings')} onOpenProfile={() => setRoute('profile')} onOpenTripSearch={() => setRoute('trip-search')} onOpenNotifications={() => setRoute('notifications')} onOpenWishlist={() => setRoute('trip-search')} onOpenBookingPlans={() => setRoute('booking-plans')} /> : null}
       {route === 'bookings' ? <BookingsScreen onFindTrips={() => setRoute('trip-search')} /> : null}
       {route === 'profile' ? <ProfileScreen /> : null}
       {route === 'trip-search' ? <TripSearchScreen onBack={() => setRoute('home')} /> : null}
       {route === 'notifications' ? <NotificationsScreen onBack={() => setRoute('home')} /> : null}
-      {route !== 'trip-search' && route !== 'notifications' ? <BottomTabBar activeTab={tabRoute} onChange={setRoute} showBookingsBadge={hasBookings} /> : null}
+      {route === 'booking-plans' ? <BookingPlansScreen onBack={() => setRoute('home')} /> : null}
+      {!subPage ? <BottomTabBar activeTab={tabRoute} onChange={setRoute} showBookingsBadge={hasBookings} /> : null}
     </SafeAreaView>
   );
 }

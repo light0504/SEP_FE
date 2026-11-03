@@ -10,15 +10,17 @@ interface Props {
   onOpenProfile: () => void;
   onOpenTripSearch: () => void;
   onOpenNotifications: () => void;
+  onOpenWishlist: () => void;
+  onOpenBookingPlans: () => void;
 }
 
-export function HomeScreen({ onOpenBookings, onOpenProfile, onOpenTripSearch, onOpenNotifications }: Props) {
+export function HomeScreen({ onOpenBookings, onOpenProfile, onOpenTripSearch, onOpenNotifications, onOpenWishlist, onOpenBookingPlans }: Props) {
   const { profile, trips, isDarkMode, authSession, role } = useAppContext();
-  const waitlistedCount = trips.filter((trip) => trip.status === 'waitlist').length;
+  const waitlistedCount = authSession ? 0 : trips.filter((trip) => trip.status === 'waitlist').length;
   const firstName = profile.name.trim().split(/\s+/).slice(-2).join(' ') || 'Sinh viên';
 
   const openWaitlist = () => {
-    if (authSession) { Alert.alert('Danh sách chờ chưa khả dụng'); return; }
+    if (authSession) { onOpenWishlist(); return; }
     if (waitlistedCount > 0) onOpenBookings();
     else Alert.alert('Danh sách chờ', 'Bạn chưa tham gia danh sách chờ chuyến nào.');
   };
@@ -46,7 +48,8 @@ export function HomeScreen({ onOpenBookings, onOpenProfile, onOpenTripSearch, on
         <View style={styles.tileGrid}>
           <DashboardTile title="Tìm chuyến xe" icon="⌕" iconColor="#1976B9" iconBackground="#E4F2FB" onPress={onOpenTripSearch} />
           <DashboardTile title="Chỗ của tôi" icon="▣" iconColor="#E69600" iconBackground="#FFF1D9" onPress={onOpenBookings} />
-          <DashboardTile title="Danh sách chờ" icon="◷" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={openWaitlist} />
+          <DashboardTile title="Wishlist" icon="◷" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={openWaitlist} />
+          {role === 'lecturer' ? <DashboardTile title="Lịch dài hạn" icon="▦" iconColor="#1976B9" iconBackground="#E4F2FB" onPress={onOpenBookingPlans} /> : null}
           <DashboardTile title="Lịch sử" icon="✓" iconColor="#12A87B" iconBackground="#DDF8ED" onPress={onOpenBookings} />
         </View>
 

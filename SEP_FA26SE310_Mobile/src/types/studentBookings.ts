@@ -14,4 +14,6 @@ export interface StudentBooking {
   checkedInAt: string | null;
   cancelledAt: string | null;
   departureAt?: string;
+  cancellationReason?: string | null;
+  alightedAt?: string | null;
 }

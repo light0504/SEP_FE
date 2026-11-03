@@ -15,7 +15,7 @@ export function BookingCard({ booking, onCancel, busy = false }: { booking: Stud
     <View style={styles.topRow}>
       <Text style={[styles.eyebrow, palette && { color: palette.muted }]}>ĐẶT CHỖ #{booking.bookingId}</Text>
       <View style={[styles.status, cancelled && styles.cancelledStatus, palette && !cancelled && { backgroundColor: palette.input }]}>
-        <Text style={[styles.statusText, cancelled && styles.cancelledText, palette && !cancelled && { color: palette.text }]}>{bookingStatusLabel(booking.status)}</Text>
+        <Text style={[styles.statusText, cancelled && styles.cancelledText, palette && !cancelled && { color: palette.text }]}>{booking.cancellationReason === 'NO_SHOW' ? 'Vắng mặt' : booking.alightedAt ? 'Đã xuống xe' : bookingStatusLabel(booking.status)}</Text>
       </View>
     </View>
     <Text selectable style={[styles.tripCode, palette && { color: palette.text }]}>{booking.tripCode}</Text>
@@ -31,7 +31,8 @@ export function BookingCard({ booking, onCancel, busy = false }: { booking: Stud
       {booking.departureAt ? <Detail label="Giờ đón" value={formatBookingTimestamp(booking.departureAt)} isDarkMode={isDarkMode} /> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />
       {booking.checkedInAt ? <Detail label="Check-in lúc" value={formatBookingTimestamp(booking.checkedInAt)} isDarkMode={isDarkMode} /> : null}
-      {booking.cancelledAt ? <Detail label="Hủy lúc" value={formatBookingTimestamp(booking.cancelledAt)} isDarkMode={isDarkMode} /> : null}
+      {booking.alightedAt ? <Detail label="Xuống xe lúc" value={formatBookingTimestamp(booking.alightedAt)} isDarkMode={isDarkMode} /> : null}
+      {booking.cancelledAt ? <Detail label={booking.cancellationReason === 'NO_SHOW' ? 'Vắng mặt lúc' : 'Hủy lúc'} value={formatBookingTimestamp(booking.cancelledAt)} isDarkMode={isDarkMode} /> : null}
       <Text style={[styles.label, styles.codeLabel, palette && { color: palette.muted }]}>MÃ ĐẶT CHỖ</Text>
       <Text selectable style={[styles.bookingCode, palette && { color: palette.muted }]}>{booking.bookingCode}</Text>
     </View>

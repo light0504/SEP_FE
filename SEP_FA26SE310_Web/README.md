@@ -41,3 +41,20 @@ Dữ liệu tuyến, chuyến, xe và phân công nhân sự được lưu trong
 - `src/types/transport.ts`: kiểu dữ liệu tuyến/chuyến từ backend.
 
 Hợp đồng hiện tại: [Backend API](../../Temp_BE/SEP_FA26SE310_BE/docs/API.md). Tài liệu API Render và thiết kế database cũ được giữ để tham khảo; Flyway trong backend là schema đang chạy. Token chỉ nằm trong bộ nhớ trình duyệt, tải lại trang cần đăng nhập lại.
+
+## Nhu cầu theo ngày/slot
+
+Lịch tuần hiển thị số chuyến, số người đã đặt và số wishlist của mỗi ô. Người đã đặt là số tài khoản khác nhau có booking RESERVED/CHECKED_IN; wishlist chỉ tính yêu cầu ACTIVE, theo tuyến/ngày/slot. Các số liệu gồm toàn bộ tuyến; ô tìm kiếm chỉ lọc danh sách chuyến trong chi tiết. Bấm ô để xem người chờ, email, tuyến/chặng và các chuyến. Dùng Tải lại để cập nhật nhu cầu mới; chưa có realtime.
+
+Booking từ lịch dài hạn của giảng viên cũng được tính như đặt chỗ thường. Wishlist tự chuyển FULFILLED khi người đó đặt chỗ cùng chặng/ngày/slot; không tự giữ ghế khi admin thêm chuyến.
+
+## Chọn ngày và lặp chuyến
+
+Form tạo chuyến có Ngày cụ thể (lịch chọn từng ngày như trước) và Lặp lại tùy chỉnh. Lịch lặp chọn ngày bắt đầu, mỗi 1–52 tuần, các thứ và kết thúc: Không bao giờ / Vào ngày / Sau 1–1000 lần xuất hiện. Có xem trước các ngày trong phạm vi 90 ngày tạo trước. Các lần còn lại được sinh dần khi backend hoạt động, theo quy tắc đã lưu.
+
+Bảng Lịch lặp bên dưới lịch tuần cho xem số chuyến đã tạo, trạng thái/lỗi và tạm dừng/tiếp tục. Tạm dừng quy tắc chỉ ngừng tạo thêm chuyến; các chuyến đã tạo giữ nguyên. Nếu có xung đột xe/nhân sự khi sinh tiếp, quy tắc dừng và hiện lỗi để admin xử lý. COUNT/UNTIL đã sinh đủ dùng trạng thái COMPLETED (đã tạo đủ), không có nghĩa các chuyến đã chạy xong.
+
+
+## Báo cáo sự cố
+
+Tab Báo cáo dùng API /admin/reports từ backend migration V7. Lọc mới gửi/đang xử lý/đã xử lý hoặc tất cả, phân trang 20 mục, mở chi tiết báo cáo của tài xế/phụ xe và lưu trạng thái/kết quả. Đánh dấu đã xử lý yêu cầu nội dung kết quả. Nhân sự xem kết quả trên mobile. Lịch chuyến thể hiện Đang thực hiện/Đã hoàn thành, không cho tạm dừng chuyến đã bắt đầu. Không có push/realtime; dùng Tải lại để nhận dữ liệu mới.
