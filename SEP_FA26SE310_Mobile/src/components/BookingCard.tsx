@@ -6,7 +6,7 @@ import { darkPalette } from '../theme/darkPalette';
 import type { StudentBooking } from '../types/studentBookings';
 import { bookingStatusLabel, formatBookingTimestamp } from '../utils/bookingPresentation';
 
-export function BookingCard({ booking, onCancel, busy = false }: { booking: StudentBooking; onCancel?: () => void; busy?: boolean }) {
+export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { booking: StudentBooking; onCancel?: () => void; onOpenQr?: () => void; busy?: boolean }) {
   const { isDarkMode } = useAppContext();
   const palette = isDarkMode ? darkPalette : null;
   const cancelled = booking.status === 'CANCELLED';
@@ -36,6 +36,7 @@ export function BookingCard({ booking, onCancel, busy = false }: { booking: Stud
       <Text style={[styles.label, styles.codeLabel, palette && { color: palette.muted }]}>MÃ ĐẶT CHỖ</Text>
       <Text selectable style={[styles.bookingCode, palette && { color: palette.muted }]}>{booking.bookingCode}</Text>
     </View>
+    {onOpenQr && booking.status === 'RESERVED' ? <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onOpenQr} style={[styles.cancelButton,{alignSelf:'stretch',alignItems:'center'}]}><Text style={{color:colors.green,fontWeight:'700',fontSize:14}}>Mở QR lên xe</Text></TouchableOpacity> : null}
     {onCancel ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onCancel} style={styles.cancelButton}><Text style={styles.cancelText}>{busy ? 'Đang xử lý…' : 'Hủy đặt chỗ'}</Text></TouchableOpacity> : null}
   </View>;
 }

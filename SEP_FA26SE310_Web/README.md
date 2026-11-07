@@ -58,3 +58,12 @@ Bảng Lịch lặp bên dưới lịch tuần cho xem số chuyến đã tạo,
 ## Báo cáo sự cố
 
 Tab Báo cáo dùng API /admin/reports từ backend migration V7. Lọc mới gửi/đang xử lý/đã xử lý hoặc tất cả, phân trang 20 mục, mở chi tiết báo cáo của tài xế/phụ xe và lưu trạng thái/kết quả. Đánh dấu đã xử lý yêu cầu nội dung kết quả. Nhân sự xem kết quả trên mobile. Lịch chuyến thể hiện Đang thực hiện/Đã hoàn thành, không cho tạm dừng chuyến đã bắt đầu. Không có push/realtime; dùng Tải lại để nhận dữ liệu mới.
+
+
+## Ưu tiên đặt chỗ
+
+Người dùng → Ưu tiên đặt chỗ: thêm/sửa email vào nhóm giảng viên/nhân viên hoặc sinh viên ưu tiên, bỏ ưu tiên về nhóm còn lại, nhập Excel và tải file mẫu. Email trong danh sách này không tự được cấp quyền đăng nhập. Nhóm hiện trên bảng tài khoản; không tự suy ra từ vai trò.
+
+Khi tạo chuyến, bật Mở đặt chỗ theo nhóm ưu tiên và chọn ngày giờ cho ba nhóm theo giờ Việt Nam. Các mốc theo thứ tự STAFF → STUDENT → còn lại và đều trước giờ khởi hành. Mốc đã chọn áp dụng cho toàn bộ batch/lịch lặp, gồm các chuyến sinh thêm theo quy tắc. Trong chi tiết chuyến ở lịch tuần, Điều chỉnh để sửa mốc hoặc bỏ giới hạn riêng chuyến đó; booking có sẵn không bị hủy. Chuyến chưa cấu hình mở ngay cho tất cả.
+
+Ngoại lệ: giảng viên đặt lịch dài hạn theo kỳ trên mobile vẫn đặt được trước các mốc; chỉ đặt lẻ tuân thủ giờ mở. Backend kiểm tra quyền thật, không có cờ client để bỏ qua. Cần backend migration V9.

@@ -37,16 +37,16 @@ export function DriverHomeScreen() {
     setPassengers((current) => current.map((passenger) => passenger.id === passengerId ? { ...passenger, status } : passenger));
   };
 
-  const markNoShow = (passenger: Passenger) => Alert.alert('Xác nhận no-show', `Ghi nhận ${passenger.name} không có mặt?`, [
-    { text: 'Quay lại', style: 'cancel' },
+  const markNoShow = (passenger: Passenger) => Alert.alert('Xác nhận vắng mặt?', passenger.name + ' · Demo', [
+    { text: 'Hủy', style: 'cancel' },
     { text: 'Xác nhận', style: 'destructive', onPress: () => updateStatus(passenger.id, 'no-show') },
   ]);
 
-  const releaseSeat = (passenger: Passenger) => Alert.alert('Giải phóng ghế', 'Chuyển ghế cho danh sách chờ ở điểm kế tiếp?', [
+  const releaseSeat = (passenger: Passenger) => Alert.alert('Trả ghế?', passenger.name + ' · Demo', [
     { text: 'Hủy', style: 'cancel' },
-    { text: 'Giải phóng', onPress: () => {
+    { text: 'Trả ghế', onPress: () => {
       updateStatus(passenger.id, 'released');
-      Alert.alert('Đã giải phóng ghế · Demo');
+      Alert.alert('Đã trả ghế · Demo');
     } },
   ]);
 
@@ -75,7 +75,7 @@ export function DriverHomeScreen() {
             <DashboardTile title="Chuyến hiện tại" icon="↔" iconColor="#1976B9" iconBackground="#E4F2FB" onPress={() => setPage('trip')} />
             <DashboardTile title="Danh sách hành khách" icon="♙" iconColor="#E69600" iconBackground="#FFF1D9" onPress={() => setPage('passengers')} />
             <DashboardTile title="Báo cáo sự cố" icon="⚑" iconColor="#D95A5A" iconBackground="#FCE7E5" onPress={() => setPage('reports')} />
-            <DashboardTile title="Hỗ trợ điều phối" icon="✆" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={() => Alert.alert('Hỗ trợ điều phối', 'Liên hệ quản lý tuyến qua kênh nội bộ (demo).')} />
+            <DashboardTile title="Hỗ trợ điều phối" icon="✆" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={() => Alert.alert('Hỗ trợ điều phối', 'Liên hệ quản lý tuyến · Demo')} />
           </View>
           <View style={styles.sectionHeading}><View style={styles.sectionMarker}/><Text style={[styles.sectionTitle, palette && { color: palette.text }]}>TÌNH HÌNH CHUYẾN HÔM NAY</Text></View>
         </> : null}

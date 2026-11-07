@@ -15,7 +15,7 @@ export default function EmailImportForm({ write, onBusy, onImported, onClose }: 
     event.preventDefault()
     if (savingRef.current || !file) return
     if (!/\.(xlsx|xls)$/i.test(file.name)) { setError('Chọn tệp .xlsx hoặc .xls.'); return }
-    if (file.size === 0 || file.size > 2 * 1024 * 1024) { setError('Tệp Excel phải từ 1 byte đến 2 MB.'); return }
+    if (file.size === 0 || file.size > 2 * 1024 * 1024) { setError(file.size === 0 ? 'Tệp trống.' : 'Tệp vượt 2 MB.'); return }
     savingRef.current = true; setSaving(true); onBusy(true); setError('')
     try {
       const body = new FormData(); body.append('file', file)

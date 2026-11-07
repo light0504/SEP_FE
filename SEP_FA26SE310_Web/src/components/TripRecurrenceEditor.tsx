@@ -14,7 +14,7 @@ export default function TripRecurrenceEditor({ value, onChange }: { value: TripR
     <div className="recurrence-end">
       <label className="recurrence-radio"><input type="radio" name={endName} checked={value.endType === 'NEVER'} onChange={() => patch({ endType: 'NEVER' })} />Không bao giờ</label>
       <div className="recurrence-end-row"><label className="recurrence-radio"><input type="radio" name={endName} checked={value.endType === 'UNTIL'} onChange={() => patch({ endType: 'UNTIL' })} />Vào ngày</label><input aria-label="Ngày kết thúc lặp" type="date" min={value.startDate || todayVN()} max="9998-12-31" required={value.endType === 'UNTIL'} disabled={value.endType !== 'UNTIL'} value={value.untilDate} onChange={event => patch({ untilDate: event.target.value })} /></div>
-      <div className="recurrence-end-row"><label className="recurrence-radio"><input type="radio" name={endName} checked={value.endType === 'COUNT'} onChange={() => patch({ endType: 'COUNT' })} />Sau</label><input aria-label="Số lần xuất hiện" type="number" min={1} max={1000} required={value.endType === 'COUNT'} disabled={value.endType !== 'COUNT'} value={value.occurrences || ''} onChange={event => patch({ occurrences: Number(event.target.value) })} /><span>lần xuất hiện</span></div>
+      <div className="recurrence-end-row"><label className="recurrence-radio"><input type="radio" name={endName} checked={value.endType === 'WEEKS'} onChange={() => patch({ endType: 'WEEKS' })} />Sau</label><input aria-label="Số tuần lặp" type="number" min={1} max={1000} required={value.endType === 'WEEKS'} disabled={value.endType !== 'WEEKS'} value={value.weeks || ''} onChange={event => patch({ weeks: Number(event.target.value) })} /><span>tuần</span></div>
     </div>
   </div>
 }

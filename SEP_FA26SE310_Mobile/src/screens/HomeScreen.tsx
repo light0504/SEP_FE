@@ -22,7 +22,7 @@ export function HomeScreen({ onOpenBookings, onOpenProfile, onOpenTripSearch, on
   const openWaitlist = () => {
     if (authSession) { onOpenWishlist(); return; }
     if (waitlistedCount > 0) onOpenBookings();
-    else Alert.alert('Danh sách chờ', 'Bạn chưa tham gia danh sách chờ chuyến nào.');
+    else Alert.alert('Chưa có chuyến trong danh sách chờ');
   };
 
   return (

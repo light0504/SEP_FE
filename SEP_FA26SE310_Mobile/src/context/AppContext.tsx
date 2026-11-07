@@ -106,7 +106,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       renewalRef.current = null;
       if (session) await logoutCurrentDevice(session);
     } catch {
-      warning = 'Đã thoát trên thiết bị. Máy chủ chưa xác nhận đăng xuất.';
+      warning = 'Máy chủ chưa xác nhận.';
     } finally {
       sessionRef.current = null;
       renewalRef.current = null;
@@ -118,7 +118,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       signingOutRef.current = false;
       setIsSigningOut(false);
     }
-    if (warning) Alert.alert('Thông báo đăng xuất', warning);
+    if (warning) Alert.alert('Đã đăng xuất trên thiết bị', warning);
   }, []);
 
   const value = useMemo<AppContextValue>(() => ({

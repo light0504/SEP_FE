@@ -1,9 +1,11 @@
 export interface TripStop {
   tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string;
 }
+export interface BookingAccess { group:'STAFF'|'STUDENT'|'REGULAR';opensAt:string|null;allowed:boolean;serverTime:string }
 export interface StudentTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number;
+  bookingAccess?: BookingAccess;
   availableSeats: number; status: string; stops: TripStop[];
 }
 export interface AvailableSeat { seatId: number; seatCode: string; status: 'AVAILABLE' | 'BOOKED' }

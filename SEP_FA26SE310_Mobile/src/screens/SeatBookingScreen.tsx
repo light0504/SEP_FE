@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
 import { BusSeatMap } from '../components/BusSeatMap';
 import { useAppContext } from '../context/AppContext';
 import { ApiError } from '../services/apiClient';
 import { createStudentBooking, getTripSeats } from '../services/studentTripService';
-import type { AvailableSeat, CreateBooking, StudentTrip, TripStop } from '../types/studentTrips';
+import type { AvailableSeat, BookingAccess, CreateBooking, StudentTrip, TripStop } from '../types/studentTrips';
 import { colors } from '../theme/colors';
 import { darkPalette } from '../theme/darkPalette';
 import { formatBookingTimestamp } from '../utils/bookingPresentation';
@@ -14,6 +14,7 @@ interface Props { trip: StudentTrip; boarding: TripStop; alighting: TripStop; on
 
 export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked }: Props) {
   const { apiGet, apiPost, isDarkMode } = useAppContext();
+  const [access,setAccess]=useState<BookingAccess|null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [seatId, setSeatId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,17 +29,20 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setSeats([]); setSeatId(null);
-    getTripSeats(apiGet, trip.tripId, boarding.tripStopId, alighting.tripStopId, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setSeats(data); })
+    setLoading(true); setError(''); setSeats([]); setSeatId(null);setAccess(null);
+    Promise.all([getTripSeats(apiGet, trip.tripId, boarding.tripStopId, alighting.tripStopId, controller.signal),apiGet<BookingAccess>('/student/trips/'+trip.tripId+'/booking-access',controller.signal)])
+      .then(([data,next]) => { if (!controller.signal.aborted) {setSeats(data);setAccess(next);} })
       .catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải ghế.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [apiGet, trip.tripId, boarding.tripStopId, alighting.tripStopId, attempt]);
 
+  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state==='active'&&!savingRef.current)setAttempt(value=>value+1);});return()=>sub.remove();},[]);
+  useEffect(()=>{if(!access||access.allowed||!access.opensAt)return;const wait=Date.parse(access.opensAt+'+07:00')-Date.parse(access.serverTime+'+07:00');if(!Number.isFinite(wait))return;const timer=setTimeout(()=>setAttempt(v=>v+1),Math.min(86400000,Math.max(1000,wait+300)));return()=>clearTimeout(timer);},[access]);
+  const canBook=access?.allowed===true;
   const selectedSeat = seats.find(seat => seat.seatId === seatId && seat.status === 'AVAILABLE');
   const book = async () => {
-    if (!selectedSeat || savingRef.current) return;
+    if (!selectedSeat || !canBook || savingRef.current) return;
     savingRef.current = true; setSaving(true); setError('');
     if (!requestRef.current || requestRef.current.seatId !== selectedSeat.seatId) {
       requestRef.current = { tripId: trip.tripId, boardingTripStopId: boarding.tripStopId, alightingTripStopId: alighting.tripStopId,
@@ -66,9 +70,10 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
       <Text style={[styles.route, { color: palette.text }]}>{boarding.name} → {alighting.name}</Text>
       <Text style={[styles.meta, { color: palette.muted }]}>{formatBookingTimestamp(boarding.arrivalAt)} · Slot {trip.slot}</Text>
       <Text style={[styles.meta, { color: palette.muted }]}>{trip.vehicle} · {trip.driver}</Text>
+      {access&&!access.allowed&&access.opensAt?<Text style={[styles.meta,{color:palette.text}]}>Mở đặt: {formatBookingTimestamp(access.opensAt)} (giờ Việt Nam)</Text>:null}
       {loading ? <ActivityIndicator style={styles.loading} color={colors.green} /> : <>
         <View style={styles.legend}><Text style={{ color: palette.muted }}>□ Trống</Text><Text style={{ color: colors.green }}>■ Đang chọn</Text><Text style={{ color: palette.muted }}>▧ Đã đặt</Text></View>
-        {seats.length ? <BusSeatMap seats={seats} selectedId={seatId} disabled={saving} palette={palette}
+        {seats.length ? <BusSeatMap seats={seats} selectedId={seatId} disabled={saving||!canBook} palette={palette}
           onSelect={id => { setSeatId(id); setError(''); }} /> : null}
         {!error && seats.every(seat => seat.status !== 'AVAILABLE') ? <Text style={[styles.empty, { color: palette.muted }]}>Không còn ghế trống.</Text> : null}
       </>}
@@ -76,8 +81,8 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
       <TouchableOpacity accessibilityRole="button" disabled={loading || saving} onPress={() => { requestRef.current = null; setAttempt(value => value + 1); }} style={styles.reload}><Text style={{ color: palette.muted }}>Tải lại ghế</Text></TouchableOpacity>
     </ScrollView>
     <View style={[styles.footer, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <TouchableOpacity accessibilityRole="button" disabled={!selectedSeat || saving || loading} onPress={() => { void book(); }} style={[styles.confirm, (!selectedSeat || saving || loading) && styles.disabled]}>
-        <Text style={styles.confirmText}>{saving ? 'Đang đặt…' : selectedSeat ? `Đặt ghế ${selectedSeat.seatCode}` : 'Chọn ghế'}</Text>
+      <TouchableOpacity accessibilityRole="button" disabled={!selectedSeat || saving || loading || !canBook} onPress={() => { void book(); }} style={[styles.confirm, (!selectedSeat || saving || loading || !canBook) && styles.disabled]}>
+        <Text style={styles.confirmText}>{saving ? 'Đang đặt…' : access&&!access.allowed?'Chưa mở đặt':selectedSeat ? `Đặt ghế ${selectedSeat.seatCode}` : 'Chọn ghế'}</Text>
       </TouchableOpacity>
     </View>
   </View>;

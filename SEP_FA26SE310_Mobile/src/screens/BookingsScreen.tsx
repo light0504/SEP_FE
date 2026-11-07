@@ -4,6 +4,8 @@ import { AppHeader } from '../components/AppHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { TripCard } from '../components/TripCard';
 import { BookingCard } from '../components/BookingCard';
+import { BookingQrScreen } from './BookingQrScreen';
+import type { StudentBooking } from '../types/studentBookings';
 import { useMyBookings } from '../hooks/useMyBookings';
 import { useAppContext } from '../context/AppContext';
 import { colors } from '../theme/colors';
@@ -19,6 +21,7 @@ export function BookingsScreen({ onFindTrips }: Props) {
 function LiveBookingsScreen({ onFindTrips }: Props) {
   const { isDarkMode, apiPut } = useAppContext();
   const { bookings, loading, error, reload } = useMyBookings();
+  const [qrBooking,setQrBooking]=useState<StudentBooking|null>(null);
   const [cancelling, setCancelling] = useState(false);
   const cancellingRef = useRef(false);
   const confirmCancel = (id: number) => Alert.alert('Hủy đặt chỗ?', 'Ghế sẽ được trả lại.', [
@@ -32,6 +35,8 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
     } },
   ]);
   const cancelledCount = bookings.filter(booking => booking.status === 'CANCELLED').length;
+
+  if(qrBooking) return <BookingQrScreen booking={qrBooking} onBack={()=>{setQrBooking(null);reload();}}/>;
 
   return <ScrollView style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.green} colors={[colors.green]} />}>
@@ -50,7 +55,7 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
     </View> : bookings.length === 0 ? <View style={[styles.empty, isDarkMode && { backgroundColor: darkPalette.surface }]}>
       <Text style={styles.emptyIcon}>⌁</Text><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Chưa có đặt chỗ nào</Text>
       <PrimaryButton title="Tìm chuyến xe" onPress={onFindTrips} />
-    </View> : bookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling}
+    </View> : bookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling} onOpenQr={()=>setQrBooking(booking)}
       onCancel={booking.status === 'RESERVED' && (!booking.departureAt || new Date(`${booking.departureAt}+07:00`).getTime() > Date.now()) ? () => confirmCancel(booking.bookingId) : undefined} />)}
   </ScrollView>;
 }

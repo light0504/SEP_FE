@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
 import { TripCard } from '../components/TripCard';
 import { useAppContext } from '../context/AppContext';
@@ -13,6 +13,7 @@ import { searchStudentTrips } from '../services/studentTripService';
 import type { StudentTrip } from '../types/studentTrips';
 import { SeatBookingScreen } from './SeatBookingScreen';
 import { SlotWishlistActions } from '../components/SlotWishlistActions';
+import { formatBookingTimestamp } from '../utils/bookingPresentation';
 
 type PickerType = 'route' | 'origin' | 'destination' | 'date' | 'slot';
 interface PickerOption { value: string; label: string; description?: string }
@@ -32,7 +33,7 @@ export function TripSearchScreen({ onBack }: Props) {
   const [picker, setPicker] = useState<PickerType | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearchCollapsed, setIsSearchCollapsed] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const searchController = useRef<AbortController | null>(null);
   const [liveTrips, setLiveTrips] = useState<StudentTrip[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -116,11 +117,11 @@ export function TripSearchScreen({ onBack }: Props) {
       setTravelDate('');
       setHasSearched(false);
       setIsSearchCollapsed(false);
-      Alert.alert('Chọn lại ngày', 'Ngày khởi hành phải từ hôm nay trở đi.');
+      Alert.alert('Ngày không hợp lệ', 'Chọn từ hôm nay.');
       return;
     }
     if (!requiredComplete) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng chọn điểm xuất phát, điểm đến và ngày khởi hành.');
+      Alert.alert('Thiếu thông tin', 'Chọn điểm đi, điểm đến và ngày.');
       return;
     }
     setHasSearched(true);
@@ -141,6 +142,17 @@ export function TripSearchScreen({ onBack }: Props) {
     }
   };
 
+  useEffect(()=>{
+    if(!hasSearched||searchLoading||bookingTrip||!selectedRoute||!originStop||!destinationStop)return;
+    const waits=liveTrips.filter(trip=>trip.bookingAccess?.allowed===false&&trip.bookingAccess.opensAt).map(trip=>Date.parse(trip.bookingAccess!.opensAt!+'+07:00')-Date.parse(trip.bookingAccess!.serverTime+'+07:00')).filter(Number.isFinite);
+    if(!waits.length)return;
+    const controller=new AbortController();const timer=setTimeout(()=>{
+      searchStudentTrips(apiGet,{date:travelDate,routeId:selectedRoute.routeId,boardingStopId:originStop.stopId,alightingStopId:destinationStop.stopId,...(slot?{slot:Number(slot)}:{})},controller.signal)
+        .then(value=>{if(!controller.signal.aborted)setLiveTrips(value);}).catch(reason=>{if(!controller.signal.aborted)setSearchError(reason instanceof Error?reason.message:'Không thể cập nhật giờ mở đặt.');});
+    },Math.min(86400000,Math.max(1000,Math.min(...waits)+300)));
+    return()=>{controller.abort();clearTimeout(timer);};
+  },[apiGet,liveTrips,hasSearched,searchLoading,bookingTrip,selectedRoute,originStop,destinationStop,travelDate,slot]);
+
   const boarding = bookingTrip?.stops.find(stop => stop.stopId === originStop?.stopId);
   const alighting = bookingTrip?.stops.find(stop => stop.stopId === destinationStop?.stopId);
   if (bookingTrip && boarding && alighting) return <SeatBookingScreen trip={bookingTrip} boarding={boarding} alighting={alighting}
@@ -150,7 +162,7 @@ export function TripSearchScreen({ onBack }: Props) {
     const result = reserve(tripId);
     if (result === 'booked') Alert.alert('Đặt chỗ thành công');
     else if (result === 'waitlist') Alert.alert('Đã vào danh sách chờ');
-    else if (result === 'already-reserved') Alert.alert('Bạn đã đăng ký chuyến này');
+    else if (result === 'already-reserved') Alert.alert('Đã đăng ký chuyến này');
   };
 
   return (
@@ -205,7 +217,7 @@ export function TripSearchScreen({ onBack }: Props) {
                 return <TripCard key={trip.tripId} trip={{ id: String(trip.tripId), from: start.name, to: end.name,
                   date: start.arrivalAt.slice(0, 10), time: start.arrivalAt.slice(11, 16), arrival: end.arrivalAt.slice(11, 16),
                   slot: trip.slot, bus: trip.vehicle, seats: trip.availableSeats, totalSeats: trip.capacity }}
-                  action={() => setBookingTrip(trip)} actionLabel={trip.availableSeats ? 'Chọn ghế' : 'Hết ghế'} actionDisabled={trip.availableSeats === 0} />;
+                  action={() => setBookingTrip(trip)} bookingNotice={trip.bookingAccess?.allowed===false&&trip.bookingAccess.opensAt?'Mở đặt: '+formatBookingTimestamp(trip.bookingAccess.opensAt)+' (giờ Việt Nam)':undefined} actionLabel={trip.bookingAccess?.allowed===false?'Chưa mở đặt':trip.availableSeats ? 'Chọn ghế' : 'Hết ghế'} actionDisabled={trip.availableSeats === 0||trip.bookingAccess?.allowed===false} />;
               })}
               {!liveTrips.length ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Không tìm thấy chuyến phù hợp</Text></View> : null}
               {selectedRoute && originStop && destinationStop ? <SlotWishlistActions key={[routeId, origin, destination, travelDate, slot, liveTrips.map(trip => trip.tripId + ':' + trip.availableSeats).join(',')].join('/')} trips={liveTrips} selectedSlot={slot ? Number(slot) : undefined} routeId={selectedRoute.routeId} boardingStopId={originStop.stopId} alightingStopId={destinationStop.stopId} date={travelDate} /> : null}

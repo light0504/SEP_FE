@@ -6,9 +6,9 @@ import { darkPalette } from '../theme/darkPalette';
 import { useAppContext } from '../context/AppContext';
 import { formatCalendarDate } from '../utils/calendarDate';
 
-interface Props { trip: Trip; action: () => void; actionLabel?: string; actionDisabled?: boolean }
+interface Props { trip: Trip; action: () => void; actionLabel?: string; actionDisabled?: boolean; bookingNotice?:string }
 
-export function TripCard({ trip, action, actionLabel, actionDisabled = false }: Props) {
+export function TripCard({ trip, action, actionLabel, actionDisabled = false,bookingNotice }: Props) {
   const { isDarkMode } = useAppContext();
   const full = trip.seats === 0;
   return (
@@ -23,6 +23,7 @@ export function TripCard({ trip, action, actionLabel, actionDisabled = false }: 
         <View style={styles.destination}><Text style={[styles.place, isDarkMode && { color: darkPalette.text }]}>{trip.from}</Text><Text style={[styles.place, isDarkMode && { color: darkPalette.text }]}>{trip.to}</Text></View>
         <View style={styles.arrival}><Text style={[styles.time, isDarkMode && { color: darkPalette.text }]}>{trip.arrival}</Text><Text style={[styles.caption, isDarkMode && { color: darkPalette.muted }]}>Đến nơi</Text></View>
       </View>
+      {bookingNotice?<Text style={{color:isDarkMode?darkPalette.muted:colors.muted,fontSize:12,lineHeight:19,marginTop:12}}>{bookingNotice}</Text>:null}
       <View style={styles.footer}>
         <Text style={[styles.bus, isDarkMode && { color: darkPalette.muted }]}>▰  {trip.bus} · Slot {trip.slot}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: actionDisabled }} disabled={actionDisabled} onPress={action} style={[styles.action, actionDisabled && { opacity: 0.5 }]}>

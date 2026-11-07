@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ApiError, type AdminDownload, type AdminGet, type AdminWrite } from '../services/apiClient'
 import Modal from '../components/Modal'
 import UserCreateForm from '../components/UserCreateForm'
+import BookingPriorityPanel from '../components/BookingPriorityPanel'
+import {priorityLabels,type PriorityGroup} from '../types/bookingPriority'
 import EmailAccessPanel from '../components/EmailAccessPanel'
 import '../styles/emailAccess.css'
 import '../styles/operations.css'
@@ -11,7 +13,7 @@ import type { AdminUsersPage } from '../types/adminUsers'
 const roleLabels: Record<string, string> = { ADMIN: 'Quản trị viên', STUDENT: 'Học sinh', DRIVER: 'Tài xế', BUS_ATTENDANT: 'Bus attendant', LECTURER: 'Giảng viên' }
 
 export default function UsersPage({ request, write, download }: { request: AdminGet; write: AdminWrite; download: AdminDownload }) {
-  const [view, setView] = useState<'accounts' | 'emails'>('accounts')
+  const [view, setView] = useState<'accounts' | 'emails' | 'priority'>('accounts')
   const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(0)
@@ -58,8 +60,9 @@ export default function UsersPage({ request, write, download }: { request: Admin
     <div className="users-view-switch" role="group" aria-label="Quản lý người dùng">
       <button type="button" aria-pressed={view === 'accounts'} onClick={() => setView('accounts')}>Tài khoản</button>
       <button type="button" aria-pressed={view === 'emails'} onClick={() => setView('emails')}>Email được phép</button>
+      <button type="button" aria-pressed={view === 'priority'} onClick={() => setView('priority')}>Ưu tiên đặt chỗ</button>
     </div>
-    {view === 'emails' ? <EmailAccessPanel request={request} write={write} download={download} /> : <section className="panel table-panel users-panel" aria-busy={loading}>
+    {view === 'priority' ? <BookingPriorityPanel request={request} write={write} download={download}/> : view === 'emails' ? <EmailAccessPanel request={request} write={write} download={download} /> : <section className="panel table-panel users-panel" aria-busy={loading}>
     <div className="panel-heading table-heading users-heading">
       <h2>Danh sách người dùng</h2>
       <div className="users-actions"><button className="secondary-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><button className="primary-button" onClick={() => setCreating(true)}>Tạo tài khoản</button></div>
@@ -76,7 +79,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
     </div> : <>
       <div className="table-scroll"><table className="users-table">
         <caption className="users-sr-only">Danh sách người dùng hệ thống Fbus</caption>
-        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL / MÃ HỌC SINH</th><th scope="col">ĐIỆN THOẠI</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">XÁC MINH EMAIL</th><th scope="col">TÀI KHOẢN</th><th scope="col">ĐIỂM ĐÓN ƯU TIÊN</th></tr></thead>
+        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL / MÃ HỌC SINH</th><th scope="col">ĐIỆN THOẠI</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">XÁC MINH EMAIL</th><th scope="col">TÀI KHOẢN</th><th scope="col">ĐIỂM ĐÓN ƯU TIÊN</th><th scope="col">NHÓM ĐẶT CHỖ</th></tr></thead>
         <tbody>{data?.content.length ? data.content.map(user => <tr key={user.userId}>
           <td><strong>{user.fullName || user.username}</strong><small>@{user.username} · ID {user.userId}</small></td>
           <td>{user.email}<small>{user.studentCode || '—'}</small></td>
@@ -86,7 +89,8 @@ export default function UsersPage({ request, write, download }: { request: Admin
           <td>{user.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}</td>
           <td><span className={user.locked ? 'users-locked' : ''}>{user.locked ? 'Đã khóa' : 'Không khóa'}</span></td>
           <td>{user.preferredStopId === null ? '—' : `ID ${user.preferredStopId}`}</td>
-        </tr>) : <tr><td className="empty-state" colSpan={8}>Chưa có người dùng nào.</td></tr>}</tbody>
+          <td>{priorityLabels[(user.bookingGroup||'REGULAR') as PriorityGroup]}</td>
+        </tr>) : <tr><td className="empty-state" colSpan={9}>Chưa có người dùng nào.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination">
         <span aria-live="polite">Hiển thị {start}–{end} / {totalElements} người dùng</span>

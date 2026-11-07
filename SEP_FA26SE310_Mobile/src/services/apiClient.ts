@@ -1,10 +1,25 @@
 import type { AuthSession } from './authService';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
 declare const process: { env: { EXPO_PUBLIC_API_BASE_URL?: string } };
 
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL
-  || (Platform.OS === 'android' ? 'http://10.0.2.2:8081/api' : 'http://localhost:8081/api')).replace(/\/$/, '');
+function localApiBaseUrl(): string {
+  const expoHost = Constants.expoConfig?.hostUri;
+  if (expoHost) {
+    const hostname = new URL('http://' + expoHost).hostname;
+    return 'http://' + hostname + ':8081/api';
+  }
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return 'http://' + window.location.hostname + ':8081/api';
+  }
+  return Platform.OS === 'android' ? 'http://10.0.2.2:8081/api' : 'http://localhost:8081/api';
+}
+
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+export const API_BASE_URL = (!configuredApiUrl || configuredApiUrl.toLowerCase() === 'local'
+  ? localApiBaseUrl()
+  : configuredApiUrl).replace(/\/$/, '');
 
 interface ApiEnvelope<T> {
   statusCode?: number;

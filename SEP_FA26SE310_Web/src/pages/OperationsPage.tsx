@@ -102,7 +102,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
         </article>)}</section>
         {!routes.length ? <section className="panel users-message">Chưa có tuyến xe.</section> : null}
         <section className="panel stop-directory"><h2>Điểm dừng</h2>{stops.length ? stops.map(stop => <div key={stop.stopId}><strong>{stop.name}</strong><small>{stop.stopCode} · {stop.address}</small></div>) : <p>Chưa có điểm dừng.</p>}</section>
-      </> : <WeeklyTripCalendar request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
+      </> : <WeeklyTripCalendar write={write} onUpdated={updated=>setTrips(current=>current.map(trip=>trip.tripId===updated.tripId?updated:trip))} request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
     </> : null}
 
     {page === 'trips' && !loading && !error ? <RecurringTripRules request={request} write={write} onChanged={() => setAttempt(value => value + 1)} /> : null}

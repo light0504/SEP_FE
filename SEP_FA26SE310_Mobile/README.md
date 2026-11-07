@@ -9,13 +9,12 @@ Thư mục: `E:\SEP_FE\SEP_FA26SE310_Mobile`.
 ```powershell
 npm ci
 Copy-Item .env.example .env
-# Sửa địa chỉ API trong .env
 npm start
 ```
 
-Node.js 22.13+. Mặc định API là `http://10.0.2.2:8081/api` trên Android emulator, `http://localhost:8081/api` trên nền tảng khác. Điện thoại thật phải đặt `EXPO_PUBLIC_API_BASE_URL=http://<IP-LAN-máy-tính>:8081/api` và dùng cùng mạng. Nếu cần, cho phép cổng 8081 trong Windows Firewall trên mạng riêng. Khởi động lại Expo sau khi sửa .env.
+Node.js 22.13+. Đặt `EXPO_PUBLIC_API_BASE_URL=local` để app tự dùng địa chỉ máy chạy Expo và cổng `8081/api`. Không cần sửa IP khi đổi mạng. Điện thoại và máy tính cần kết nối cùng mạng Wi-Fi hoặc điểm phát. Chạy `npx expo start --lan --port 8082 --clear` và quét mã QR mới sau khi đổi mạng. Nếu máy có nhiều card mạng, chọn địa chỉ Expo mà điện thoại truy cập được.
 
-Máy hiện tại: API `http://192.168.1.83:8081/api`; Expo Go mở `exp://192.168.1.83:8082`. Cổng 8082 phục vụ app, cổng 8081 phục vụ backend. Sau khi đổi cấu hình, chạy lại Expo với `npx expo start --lan --port 8082 --clear`, đóng hẳn Expo Go rồi mở lại đường dẫn để nhận bản mới. Nếu máy tính đổi IP LAN, cập nhật `.env`. Kiểm tra đường kết nối trên trình duyệt điện thoại bằng `http://192.168.1.83:8081/api/health`.
+Chế độ local áp dụng khi chạy Expo qua LAN. Khi dùng tunnel hoặc backend ở máy khác, đặt `EXPO_PUBLIC_API_BASE_URL` thành URL API đầy đủ. Bản ứng dụng cài độc lập cũng cần URL API đầy đủ. Khởi động lại Expo sau khi đổi `.env`.
 
 Backend dev: `student` / `Student@12345`, `lecturer` / `Lecturer@12345`, `driver` / `Driver@12345`, `attendant` / `Attendant@12345`. Bấm đăng nhập bằng tài khoản/mật khẩu để dùng API thật. STUDENT và LECTURER dùng luồng đặt chỗ; DRIVER và BUS_ATTENDANT xem chuyến được phân công.
 
@@ -52,11 +51,30 @@ Khi giảng viên xem trước lịch, app hỏi có thêm wishlist cho các ng�
 
 ## Tài xế / Phụ xe (API thật)
 
-Đăng nhập bằng tài khoản có role DRIVER hoặc BUS_ATTENDANT để vào Home nhân sự (khác nút tài xế demo). Home có chuyến phân công, hành khách, báo cáo và hồ sơ/dark mode. Chuyến xe có bộ lọc hôm nay, 30 ngày sắp tới và lịch sử 30 ngày. Admin phải gắn đúng tài khoản khi tạo chuyến.
+Đăng nhập bằng tài khoản có role DRIVER hoặc BUS_ATTENDANT để vào Home nhân sự (khác nút tài xế demo). Home có chuyến phân công, hành khách, Quét QR, Khách chưa lên xe, báo cáo và hồ sơ/dark mode. Chuyến xe có bộ lọc hôm nay, 30 ngày sắp tới và lịch sử 30 ngày. Admin phải gắn đúng tài khoản khi tạo chuyến.
 
 - Tài xế: bắt đầu chuyến trong ngày, từ 30 phút trước giờ chạy; xác nhận đến từng điểm; hoàn thành tại điểm cuối. Cần xử lý hết người đón/trả ở điểm hiện tại trước khi chuyển điểm.
-- Phụ xe: tìm theo tên/email/ghế/mã đặt chỗ, lọc điểm đón/trả và trạng thái; xác nhận lên/xuống xe ở đúng điểm. Vắng mặt có xác nhận và chỉ ghi nhận từ giờ đón, trả ghế thật. Tài xế được điểm danh thay nếu không có phụ xe gắn tài khoản.
+- Phụ xe: tìm theo tên/email/ghế/mã đặt chỗ, lọc điểm đón/trả và trạng thái; xác nhận lên/xuống xe ở đúng điểm. Vắng mặt có xác nhận và chỉ ghi nhận từ giờ đón, trả ghế thật. Cả tài xế và phụ xe được phân công đều có quyền điểm danh.
 - Báo cáo: trang riêng trong chi tiết chuyến, chọn loại/mức độ, vị trí và mô tả, gửi/lưu backend, xem lịch sử cùng kết quả xử lý của admin.
-- Dữ liệu tải khi mở trang, kéo làm mới/Tải lại hoặc trở lại ứng dụng, không có realtime/push/GPS/QR. Không tự đưa khách wishlist vào ghế trả lại.
+- Dữ liệu tải khi mở trang, kéo làm mới/Tải lại hoặc trở lại ứng dụng, không có realtime/push/GPS. Không tự đưa khách wishlist vào ghế trả lại.
 
 Các file chính: src/screens/CrewHomeScreen.tsx, CrewTripScreen.tsx, CrewReportsScreen.tsx, src/components/CrewPassengerList.tsx, src/hooks/useCrewData.ts và src/types/crew.ts. Backend tối thiểu migration V7.
+
+
+## QR check-in động
+
+- Student/lecturer: Chỗ của tôi → Mở QR lên xe. QR tự đổi mỗi 30 giây, có đếm ngược, ẩn khi hết hạn hoặc ra nền. Mở QR trong ngày đi từ 30 phút trước giờ đón; đặt chỗ phải RESERVED, chuyến đang mở và xe chưa qua điểm đón.
+- Màn hình QR dùng expo-screen-capture chặn chụp/quay màn hình trên hệ điều hành hỗ trợ. Không xuất/chia sẻ ảnh QR. Không thể ngăn người khác dùng thiết bị thứ hai chụp hoặc chuyển mã còn hạn; phụ xe vẫn cần đối chiếu hành khách.
+- Tài xế/phụ xe được phân công: Home → Quét QR → chọn chuyến đang chạy → cho phép camera → đối chiếu tên/email/ghế → Xác nhận lên xe. Có thể mở Quét QR từ chi tiết chuyến hoặc tab Hành khách. QR hết hạn trong bước xác nhận cần quét lại.
+- Camera chỉ hoạt động khi đang quét và app ở foreground. Có nút mở cài đặt nếu quyền đã bị từ chối. Sau mỗi lượt dùng Quét tiếp; quét lặp không tạo thêm lượt điểm danh.
+- Home → Khách chưa lên xe → chọn chuyến để lọc các đặt chỗ RESERVED. Chọn Không lên xe tại đúng điểm đón, từ giờ đón dự kiến, rồi xác nhận. Backend ghi NO_SHOW, trả ghế trên chặng đó và lưu người thực hiện. Các đặt chỗ ở chặng khác của ghế vẫn được giữ.
+- Backend tối thiểu V8. API xác minh chữ ký, thời hạn, phiên đăng nhập, chuyến, điểm đón và trạng thái booking. Trang QR kiểm tra trạng thái mỗi 5 giây, sau check-in/hủy sẽ ngừng hiển thị mã. Cần mạng để sinh mã và check-in.
+
+Thư viện: expo-camera và expo-screen-capture theo Expo SDK 57; react-native-svg và react-native-qrcode-svg. Đã cấu hình camera permission trong app.json, không yêu cầu microphone. Reload Expo Go sau khi cài dependency; native build riêng cần build lại để nhận quyền camera mới.
+
+
+## Giờ mở đặt chỗ
+
+Kết quả tìm chuyến hiển thị Mở đặt theo nhóm email do admin cấu hình trên từng chuyến. Trước giờ đó không chọn/đặt ghế được, kể cả gọi trực tiếp API; tới giờ trang tự đọc lại quyền. Ba nhóm: STAFF (giảng viên/nhân viên ưu tiên), STUDENT (sinh viên ưu tiên), REGULAR (còn lại). Danh sách ưu tiên theo email do admin thêm thủ công/Excel; role không tự cấp mức ưu tiên. Quyền được đọc từ backend, không lưu trong JWT.
+
+Giảng viên đặt lịch dài hạn theo kỳ được đặt hàng loạt trước các mốc mở như tính năng trước đây; tạo/xem trước/đặt bổ sung lịch đều giữ ngoại lệ này. Giảng viên đặt riêng từng chuyến vẫn theo giờ mở nhóm. Các kiểm tra sức chứa, chặng, chuyến tương lai và phạm vi tối đa 90 ngày không đổi. Cần backend V9, không ảnh hưởng đặt chỗ/QR đã có.

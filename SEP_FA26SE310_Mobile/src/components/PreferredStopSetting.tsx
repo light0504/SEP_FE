@@ -39,9 +39,9 @@ function PreferredStopPicker({ onClose }: { onClose: () => void }) {
     try {
       await savePreferredStop(selectedStop);
       onClose();
-      Alert.alert('Đã lưu điểm đón', isDemo ? `${selectedStop.name} · Demo` : selectedStop.name);
+      Alert.alert('Đã lưu', isDemo ? `${selectedStop.name} · Demo` : selectedStop.name);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể lưu điểm đón. Vui lòng thử lại.');
+      setError(reason instanceof Error ? reason.message : 'Không thể lưu điểm đón.');
       setSaving(false);
     }
   };

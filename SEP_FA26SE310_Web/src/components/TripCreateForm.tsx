@@ -6,6 +6,8 @@ import MultiDatePicker from './MultiDatePicker'
 import TripRecurrenceEditor from './TripRecurrenceEditor'
 import { initialRecurrence, recurrenceDates } from '../utils/tripRecurrence'
 import { dateLabel } from '../utils/calendar'
+import BookingOpeningFields, { parseOpening, type OpeningDraft } from './BookingOpeningFields'
+import TripNotice from './TripNotice'
 
 export default function TripCreateForm({ routes, vehicles, staff, write, onBusy, onCreated, onClose }: {
   routes: ApiRoute[]; vehicles: Vehicle[]; staff: StaffMember[]; write: AdminWrite; onBusy: (value: boolean) => void; onCreated: (trips: ApiTrip[]) => void; onClose: () => void;
@@ -21,6 +23,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const recurrenceRequest = useRef<{ signature: string; key: string } | null>(null)
   const [time, setTime] = useState('07:00')
   const [slot, setSlot] = useState('1')
+  const [opening,setOpening]=useState<OpeningDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const vehicle = available.find(item => String(item.vehicleId) === vehicleId)
@@ -41,19 +44,21 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving || (dateMode === 'dates' ? !dates.length : !!repeat.error)) return
+    const { lead, error: invalid } = parseOpening(opening)
+    if (invalid) { setError(invalid); return }
     setSaving(true); onBusy(true); setError('')
     try {
       const driver = findPerson(details.driver, 'DRIVER', vehicle?.driverId)
       const attendant = findPerson(details.busAttendant, 'BUS_ATTENDANT', vehicle?.busAttendantId)
       const payload = {
-        routeId: Number(routeId), vehicleId: vehicle?.vehicleId ?? null, time, slot: Number(slot),
+        bookingOpeningLead: lead, routeId: Number(routeId), vehicleId: vehicle?.vehicleId ?? null, time, slot: Number(slot),
         vehicle: details.vehicle.trim(), capacity: Number(details.capacity),
         driver: driver?.fullName || details.driver.trim(), driverId: driver?.userId ?? null,
         busAttendant: attendant?.fullName || details.busAttendant.trim(), busAttendantId: attendant?.userId ?? null,
       }
       if (dateMode === 'dates') onCreated(await write<ApiTrip[]>('POST', '/admin/trips/batch', { ...payload, dates }))
       else {
-        const rule = { ...payload, startDate: recurrence.startDate, intervalWeeks: recurrence.intervalWeeks, weekdays: [...recurrence.weekdays].sort(), endType: recurrence.endType, untilDate: recurrence.endType === 'UNTIL' ? recurrence.untilDate : null, occurrences: recurrence.endType === 'COUNT' ? recurrence.occurrences : null }
+        const rule = { ...payload, startDate: recurrence.startDate, intervalWeeks: recurrence.intervalWeeks, weekdays: [...recurrence.weekdays].sort(), endType: recurrence.endType, untilDate: recurrence.endType === 'UNTIL' ? recurrence.untilDate : null, weeks: recurrence.endType === 'WEEKS' ? recurrence.weeks : null }
         const signature = JSON.stringify(rule)
         if (recurrenceRequest.current?.signature !== signature) recurrenceRequest.current = { signature, key: 'recurrence-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) }
         const created = await write<{ trips: ApiTrip[] }>('POST', '/admin/trips/recurring', { ...rule, idempotencyKey: recurrenceRequest.current.key })
@@ -79,10 +84,11 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
       <div className="trip-date-mode" role="group" aria-label="Cách chọn ngày chạy"><button type="button" aria-pressed={dateMode === 'dates'} onClick={() => setDateMode('dates')}>Ngày cụ thể</button><button type="button" aria-pressed={dateMode === 'recurring'} onClick={() => setDateMode('recurring')}>Lặp lại tùy chỉnh</button></div>
       {dateMode === 'dates' ? <><h3 className="field-heading">Ngày chạy · tối đa 90 ngày</h3><MultiDatePicker value={dates} onChange={setDates} /></> : <>
         <TripRecurrenceEditor value={recurrence} onChange={setRecurrence} />
-        {repeat.error ? <p className="operation-error" role="alert">{repeat.error}</p> : <><p className="recurrence-preview">Tạo trước {repeat.dates.length} chuyến trong 90 ngày từ ngày bắt đầu. Lịch được lưu để tiếp tục tạo theo quy tắc.</p><div className="recurrence-preview-dates">{repeat.dates.map(date => <span key={date}>{dateLabel(date)}</span>)}</div></>}
+        {repeat.error ? <p className="operation-error" role="alert">{repeat.error}</p> : <><p className="recurrence-preview">{repeat.dates.length} chuyến trong 90 ngày đầu</p><div className="recurrence-preview-dates">{repeat.dates.map(date => <span key={date}>{dateLabel(date)}</span>)}</div></>}
       </>}
+      <BookingOpeningFields value={opening} onChange={setOpening} disabled={saving} />
     </fieldset>
-    {error ? <p role="alert" className="operation-error">{error}</p> : null}
+    {error && <TripNotice message={error} onClose={() => setError('')} />}
     <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={onClose}>Hủy</button><button type="submit" className="primary-button" disabled={saving || (dateMode === 'dates' ? !dates.length : !!repeat.error)}>{saving ? 'Đang tạo…' : dateMode === 'recurring' ? 'Tạo lịch lặp' : 'Tạo ' + dates.length + ' chuyến'}</button></div>
   </form>
 }

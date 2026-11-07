@@ -22,10 +22,11 @@ export function useCrewData<T>(path: string) {
  const write=async(url:string,body:unknown)=>{
   if(busyRef.current)return;
   busyRef.current=true;version.current++;setLoading(false);setBusy(true);setError('');setActionError('');
-  try{const value=await apiPut<T>(url,body);if(mounted.current)setData(value);}
+  try{const value=await apiPut<T>(url,body);if(mounted.current)setData(value);return value;}
   catch(reason){if(mounted.current){setActionError(reason instanceof Error?reason.message:'Không thể cập nhật.');setAttempt(n=>n+1);}}
   finally{busyRef.current=false;if(mounted.current)setBusy(false);}
  };
- return {data,loading,error:actionError||error,busy,reload,write};
+ const replace=useCallback((value:T)=>{version.current++;setData(value);setLoading(false);setError('');setActionError('');},[]);
+ return {data,loading,error:actionError||error,busy,reload,write,replace};
 }
 
