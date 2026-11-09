@@ -53,7 +53,7 @@ Khi giảng viên xem trước lịch, app hỏi có thêm wishlist cho các ng�
 
 Đăng nhập bằng tài khoản có role DRIVER hoặc BUS_ATTENDANT để vào Home nhân sự (khác nút tài xế demo). Home có chuyến phân công, hành khách, Quét QR, Khách chưa lên xe, báo cáo và hồ sơ/dark mode. Chuyến xe có bộ lọc hôm nay, 30 ngày sắp tới và lịch sử 30 ngày. Admin phải gắn đúng tài khoản khi tạo chuyến.
 
-- Tài xế: bắt đầu chuyến trong ngày, từ 30 phút trước giờ chạy; xác nhận đến từng điểm; hoàn thành tại điểm cuối. Cần xử lý hết người đón/trả ở điểm hiện tại trước khi chuyển điểm.
+- Tài xế xác nhận **Đã đến** điểm đầu trong ngày, từ 30 phút trước giờ chạy. Tại mỗi bến, xử lý khách đón/trả, chọn **Bắt đầu di chuyển** rồi xác nhận **Đã đến** bến kế tiếp. Tại bến cuối, xác nhận khách đã xuống xe rồi chọn **Kết thúc chuyến**.
 - Phụ xe: tìm theo tên/email/ghế/mã đặt chỗ, lọc điểm đón/trả và trạng thái; xác nhận lên/xuống xe ở đúng điểm. Vắng mặt có xác nhận và chỉ ghi nhận từ giờ đón, trả ghế thật. Cả tài xế và phụ xe được phân công đều có quyền điểm danh.
 - Báo cáo: trang riêng trong chi tiết chuyến, chọn loại/mức độ, vị trí và mô tả, gửi/lưu backend, xem lịch sử cùng kết quả xử lý của admin.
 - Dữ liệu tải khi mở trang, kéo làm mới/Tải lại hoặc trở lại ứng dụng, không có realtime/push/GPS. Không tự đưa khách wishlist vào ghế trả lại.

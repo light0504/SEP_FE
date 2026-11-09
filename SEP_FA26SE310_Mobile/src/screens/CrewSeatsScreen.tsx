@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
 import { ScheduleButton, ScheduleSelect, scheduleStyles as s, useSchedulePalette } from '../components/ScheduleControls';
 import { SubPageHeader } from '../components/SubPageHeader';
-import { passengerLabels, type CrewDetail, type CrewPassenger, type CrewWalkIn } from '../types/crew';
+import { isCrewAtStop, passengerLabels, type CrewDetail, type CrewPassenger, type CrewWalkIn } from '../types/crew';
 
 interface Props {
   detail: CrewDetail;
@@ -34,8 +34,7 @@ export function CrewSeatsScreen({ detail, busy, loading, error, onBack, onReload
   const destination = laterStops.find(stop => String(stop.tripStopId) === destinationId);
   const selectedSeat = seats.find(seat => String(seat.seatId) === seatId);
   const seatPassengers = passengers.filter(passenger => passenger.seatCode === selectedSeat?.seatCode);
-  const canAdd = detail.canManagePassengers && operation.status === 'IN_PROGRESS'
-    && trip.status === 'SCHEDULED' && Boolean(currentStop) && laterStops.length > 0;
+  const canAdd = detail.canManagePassengers && isCrewAtStop(detail) && laterStops.length > 0;
   const code = studentCode.trim().toUpperCase();
   const validCode = /^[A-Z0-9][A-Z0-9-]{1,29}$/.test(code);
   const seatBlocked = Boolean(currentStop && destination
@@ -65,7 +64,7 @@ export function CrewSeatsScreen({ detail, busy, loading, error, onBack, onReload
   return <View style={[s.screen, { backgroundColor: palette.background }]}>
     <SubPageHeader title="Ghế theo chặng" onBack={() => { if (!busy) onBack(); }} />
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      {currentStop && <Text style={[s.title, { color: palette.text }]}>Điểm hiện tại · {currentStop.name}</Text>}
+      {currentStop && <Text style={[s.title, { color: palette.text }]}>{operation.inTransit ? 'Đang di chuyển' : currentStop.name}</Text>}
       <ScheduleButton title="Tải lại ghế" secondary disabled={loading || busy} onPress={onReload} />
       {loading && <ActivityIndicator />}
       {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}

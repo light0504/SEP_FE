@@ -1,6 +1,9 @@
 import type { AvailableSeat, StudentTrip } from './studentTrips';
-export interface CrewOperation { status: 'READY' | 'IN_PROGRESS' | 'COMPLETED'; currentStopPosition: number; startedAt: string | null; completedAt: string | null }
+export interface CrewOperation { status: 'READY' | 'IN_PROGRESS' | 'COMPLETED'; currentStopPosition: number; startedAt: string | null; completedAt: string | null; inTransit?: boolean }
 export interface CrewTrip { trip: StudentTrip & { busAttendant: string | null; booked: number }; operation: CrewOperation; canDrive: boolean; canManagePassengers: boolean }
+export function isCrewAtStop({ trip, operation }: CrewTrip): boolean {
+  return trip.status === 'SCHEDULED' && operation.status === 'IN_PROGRESS' && !operation.inTransit;
+}
 export interface CrewPassenger { bookingId: number; bookingCode: string; fullName: string; email: string | null; studentCode: string | null; seatCode: string; boardingTripStopId: number; boardingStop: string; boardingPosition: number; alightingTripStopId: number; alightingStop: string; alightingPosition: number; status: string; checkedInAt: string | null; alightedAt: string | null }
 export interface CrewDetail extends CrewTrip {
   passengers: CrewPassenger[];

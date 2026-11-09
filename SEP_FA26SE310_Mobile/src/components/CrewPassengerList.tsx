@@ -1,24 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 import { ScheduleButton, ScheduleSelect, useSchedulePalette, scheduleStyles as s } from './ScheduleControls';
-import { passengerLabels, type CrewDetail, type CrewPassenger } from '../types/crew';
+import { isCrewAtStop, passengerLabels, type CrewDetail, type CrewPassenger } from '../types/crew';
 
 interface Props {
   detail: CrewDetail;
   busy: boolean;
   serverClockOffset: number;
   initialStatus?: string;
+  initialStop?: string;
   onMark: (bookingId: number, action: string) => void;
 }
 
-export function CrewPassengerList({ detail, busy, serverClockOffset, initialStatus = 'all', onMark }: Props) {
+export function CrewPassengerList({ detail, busy, serverClockOffset, initialStatus = 'all', initialStop = 'all', onMark }: Props) {
   const palette = useSchedulePalette();
   const [query, setQuery] = useState('');
-  const [stop, setStop] = useState('all');
+  const [stop, setStop] = useState(initialStop);
   const [status, setStatus] = useState(initialStatus);
   const [releaseReady, setReleaseReady] = useState(false);
   const { passengers, operation, trip } = detail;
-  const canMark = detail.canManagePassengers && operation.status === 'IN_PROGRESS' && trip.status === 'SCHEDULED';
+  const canMark = detail.canManagePassengers && isCrewAtStop(detail);
   const currentStop = trip.stops.find(item => item.position === operation.currentStopPosition);
   const cutoff = currentStop?.arrivalAt;
 

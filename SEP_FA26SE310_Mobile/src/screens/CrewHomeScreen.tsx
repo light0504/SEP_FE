@@ -5,7 +5,7 @@ import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../comp
 import { useAppContext } from '../context/AppContext';
 import { useCrewData } from '../hooks/useCrewData';
 import type { CrewTrip, CrewEntry } from '../types/crew';
-import { operationLabels } from '../types/crew';
+import { isCrewAtStop, operationLabels } from '../types/crew';
 import { getTodayDate, addCalendarDays, formatCalendarDate } from '../utils/calendarDate';
 import { ProfileScreen } from './ProfileScreen';
 import { CrewTripScreen } from './CrewTripScreen';
@@ -29,7 +29,7 @@ export function CrewHomeScreen() {
  const open=(next:CrewEntry)=>{setSection(next);setPage('schedule');if(next==='scan'||next==='not-boarded')setFilter('today');};
  if(selected!==null)return <CrewTripScreen key={selected} tripId={selected} initialSection={section} onBack={()=>{setSelected(null);reload();}} />;
  const trips=(data||[]).filter(item => section !== 'scan' || page === 'home'
-   || (item.canManagePassengers && item.operation.status === 'IN_PROGRESS' && item.trip.status === 'SCHEDULED'));
+   || (item.canManagePassengers && isCrewAtStop(item) && item.operation.currentStopPosition < item.trip.stops.length - 1));
  return <View style={[s.screen,{backgroundColor:p.background}]}>
   {page==='profile'?<ProfileScreen/>:<>
    <View style={styles.header}><Image source={require('../assets/logo.png')} style={styles.logo}/><View style={{flex:1}}><Text style={styles.name}>{profile.name}</Text><Text style={styles.role}>{role==='driver'?'Tài xế':'Phụ xe'}</Text></View></View>
@@ -47,9 +47,9 @@ export function CrewHomeScreen() {
     </>:null}
     <View style={s.row}><Text style={[s.title,{color:p.text}]}>{page==='home'?'Chuyến hôm nay':entryLabels[section]}</Text><TouchableOpacity accessibilityRole="button" disabled={loading} onPress={reload} style={{padding:10}}><Text style={{color:p.text}}>Tải lại</Text></TouchableOpacity></View>
     {page==='schedule'?<View style={s.chips}>{([{key:'today',label:'Hôm nay'},{key:'upcoming',label:'Sắp tới'},{key:'history',label:'30 ngày trước'}] as const).map(item=><TouchableOpacity key={item.key} accessibilityRole="button" accessibilityState={{selected:filter===item.key}} onPress={()=>setFilter(item.key)} style={[s.chip,{borderColor:p.border,backgroundColor:filter===item.key?'#1D6B4F':p.surface}]}><Text style={{color:filter===item.key?'#fff':p.text}}>{item.label}</Text></TouchableOpacity>)}</View>:null}
-    {loading?<ActivityIndicator style={{padding:30}}/>:error?<><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={reload}/></>:!trips.length?<Text style={[s.meta,{color:p.muted}]}>{section==='scan'&&page==='schedule'?'Chưa có chuyến đang chạy.':'Chưa có chuyến được phân công.'}</Text>:trips.map(({trip:t,operation:o})=><TouchableOpacity key={t.tripId} accessibilityRole="button" onPress={()=>setSelected(t.tripId)} style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
+    {loading?<ActivityIndicator style={{padding:30}}/>:error?<><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={reload}/></>:!trips.length?<Text style={[s.meta,{color:p.muted}]}>{section==='scan'&&page==='schedule'?'Chưa có chuyến đang đón khách.':'Chưa có chuyến được phân công.'}</Text>:trips.map(({trip:t,operation:o})=><TouchableOpacity key={t.tripId} accessibilityRole="button" onPress={()=>setSelected(t.tripId)} style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
      <Text style={[s.title,{color:p.text}]}>{t.routeName}</Text><Text style={[s.meta,{color:p.muted}]}>{formatCalendarDate(t.date)} · {t.time} · Slot {t.slot}</Text>
-     <Text style={[s.meta,{color:p.text}]}>{t.vehicle} · {t.capacity} ghế</Text><Text style={[s.meta,{color:p.muted}]}>{t.status==='PAUSED'?'Tạm dừng':operationLabels[o.status]} ›</Text>
+     <Text style={[s.meta,{color:p.text}]}>{t.vehicle} · {t.capacity} ghế</Text><Text style={[s.meta,{color:p.muted}]}>{t.status==='PAUSED'?'Tạm dừng':o.inTransit?'Đang di chuyển':operationLabels[o.status]} ›</Text>
     </TouchableOpacity>)}
    </ScrollView>
   </>}
