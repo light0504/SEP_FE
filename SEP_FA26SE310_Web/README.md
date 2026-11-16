@@ -19,10 +19,10 @@ Profile backend dev: `admin` / `Admin@12345`. Google là giao diện đăng nh�
 
 - Tổng quan: số tuyến, chuyến, điểm dừng và tổng mức chiếm chỗ cao nhất trên từng chuyến từ dữ liệu thật.
 - Tuyến & điểm dừng: tạo điểm với mã/tên/địa chỉ; tạo tuyến với thứ tự điểm và số phút từ điểm đầu. Tạo tuyến riêng cho chiều ngược.
-- Quản lý xe: tạo/sửa biển số, số ghế, tài xế và bus attendant mặc định; ngừng sử dụng xe.
-- Quản lý chuyến: nhập biển số, số ghế, tài xế và bus attendant; có thể chọn xe có sẵn để điền các ô rồi chỉnh lại. Gợi ý nhân sự liên kết tài khoản theo ID; vẫn cho nhập tên thủ công. Chọn nhiều ngày (tối đa 90), giờ và slot 1–6. Cả lần tạo bị từ chối nếu một ngày trùng lịch xe hoặc nhân sự.
+- Quản lý xe: tạo/sửa biển số, số ghế, tài xế mặc định; ngừng sử dụng xe.
+- Quản lý chuyến: nhập biển số, số ghế, tài xế; có thể chọn xe có sẵn để điền các ô rồi chỉnh lại. Gợi ý nhân sự liên kết tài khoản theo ID; vẫn cho nhập tên thủ công. Chọn nhiều ngày (tối đa 90), giờ và slot 1–6. Cả lần tạo bị từ chối nếu một ngày trùng lịch xe hoặc nhân sự.
 - Lịch tuần: 7 ngày × 6 slot, chuyển tuần hoặc chọn tuần theo ngày; mỗi ô hiển thị số chuyến và số chuyến tạm dừng. Bấm ô xem giờ, tuyến, xe, nhân sự, điểm dừng và tạm dừng/mở lại.
-- Người dùng: danh sách có phân trang; tạo tài khoản DRIVER, BUS_ATTENDANT, LECTURER và STUDENT.
+- Người dùng: danh sách có phân trang; tạo tài khoản DRIVER, LECTURER và STUDENT.
 - Người dùng → Email được phép: tải mẫu Excel, nhập email từ .xlsx/.xls (2 MB / 2.000 dòng); phân trang danh sách, báo số dòng đã thêm/trùng/lỗi và số dòng Excel cần sửa. File mẫu gồm Email bắt buộc, Họ tên và Vai trò tùy chọn; vai trò trống dùng STUDENT. Không cấp ADMIN hoặc ghi đè quyền qua import.
 - Làm mới access token, đăng xuất session, hiển thị lỗi và trạng thái tải.
 - Báo cáo: chưa khả dụng, không hiển thị số liệu mẫu như dữ liệu thật.
@@ -57,7 +57,7 @@ Bảng Lịch lặp bên dưới lịch tuần cho xem số chuyến đã tạo,
 
 ## Báo cáo sự cố
 
-Tab Báo cáo dùng API /admin/reports từ backend migration V7. Lọc mới gửi/đang xử lý/đã xử lý hoặc tất cả, phân trang 20 mục, mở chi tiết báo cáo của tài xế/phụ xe và lưu trạng thái/kết quả. Đánh dấu đã xử lý yêu cầu nội dung kết quả. Nhân sự xem kết quả trên mobile. Lịch chuyến thể hiện Đang thực hiện/Đã hoàn thành, không cho tạm dừng chuyến đã bắt đầu. Không có push/realtime; dùng Tải lại để nhận dữ liệu mới.
+Tab Báo cáo dùng API /admin/reports từ backend migration V7. Lọc mới gửi/đang xử lý/đã xử lý hoặc tất cả, phân trang 20 mục, mở chi tiết báo cáo của tài xế và lưu trạng thái/kết quả. Đánh dấu đã xử lý yêu cầu nội dung kết quả. Nhân sự xem kết quả trên mobile. Lịch chuyến thể hiện Đang thực hiện/Đã hoàn thành, không cho tạm dừng chuyến đã bắt đầu. Không có push/realtime; dùng Tải lại để nhận dữ liệu mới.
 
 
 ## Ưu tiên đặt chỗ

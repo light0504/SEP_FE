@@ -10,7 +10,7 @@ import '../styles/operations.css'
 import { getAdminUsers } from '../services/adminUserService'
 import type { AdminUsersPage } from '../types/adminUsers'
 
-const roleLabels: Record<string, string> = { ADMIN: 'Quản trị viên', STUDENT: 'Học sinh', DRIVER: 'Tài xế', BUS_ATTENDANT: 'Bus attendant', LECTURER: 'Giảng viên' }
+const roleLabels: Record<string, string> = { ADMIN: 'Quản trị viên', STUDENT: 'Học sinh', DRIVER: 'Tài xế', LECTURER: 'Giảng viên' }
 
 export default function UsersPage({ request, write, download }: { request: AdminGet; write: AdminWrite; download: AdminDownload }) {
   const [view, setView] = useState<'accounts' | 'emails' | 'priority'>('accounts')

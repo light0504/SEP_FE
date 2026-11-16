@@ -47,11 +47,9 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const applySession = useCallback((session: AuthSession, fallbackEmail = '') => {
-    const nextRole: AppRole | null = session.roles.includes('DRIVER') ? 'driver'
-      : session.roles.includes('BUS_ATTENDANT') ? 'bus-attendant'
-      : session.roles.includes('LECTURER') ? 'lecturer'
+    const nextRole: AppRole | null = session.roles.includes('LECTURER') ? 'lecturer'
       : session.roles.includes('STUDENT') ? 'student' : null;
-    if (!nextRole) throw new Error('Tài khoản không có quyền sử dụng mobile.');
+    if (!nextRole) throw new Error('Tài khoản này không phải hành khách.');
     setRole(nextRole);
     setProfile((current) => ({
       ...current,
@@ -132,6 +130,10 @@ export function AppProvider({ children }: PropsWithChildren) {
     signInDemo: (nextRole) => { sessionGenerationRef.current += 1; sessionRef.current = null; renewalRef.current = null; setAuthSession(null); setRole(nextRole); setIsAuthenticated(true); },
     signInWithPassword: async (username, password) => {
       const session = await loginWithPassword(username, password);
+      if (!session.roles.some(role => role === 'STUDENT' || role === 'LECTURER')) {
+        await logoutCurrentDevice(session).catch(() => undefined);
+        throw new Error('Tài khoản này không phải hành khách.');
+      }
       sessionGenerationRef.current += 1;
       setProfile((current) => ({ ...current, preferredStop: '', preferredStopId: undefined }));
       applySession(session, username);

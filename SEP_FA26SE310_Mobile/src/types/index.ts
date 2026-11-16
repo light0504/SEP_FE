@@ -1,5 +1,5 @@
 export type TabKey = 'home' | 'bookings' | 'profile';
-export type AppRole = 'student' | 'driver' | 'bus-attendant' | 'lecturer';
+export type AppRole = 'student' | 'lecturer';
 
 export type ReservationStatus = 'booked' | 'waitlist' | 'boarded';
 

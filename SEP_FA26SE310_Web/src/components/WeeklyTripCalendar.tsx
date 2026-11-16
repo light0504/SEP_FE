@@ -24,7 +24,7 @@ export default function WeeklyTripCalendar({ trips, week, setWeek, busy, error, 
     return () => controller.abort()
   }, [request, week, trips, attempt])
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
-  const filtered = useMemo(() => trips.filter(trip => (trip.tripCode + ' ' + trip.routeName + ' ' + trip.vehicle + ' ' + trip.driver + ' ' + (trip.busAttendant || '')).toLowerCase().includes(query.toLowerCase())), [trips, query])
+  const filtered = useMemo(() => trips.filter(trip => (trip.tripCode + ' ' + trip.routeName + ' ' + trip.vehicle + ' ' + trip.driver).toLowerCase().includes(query.toLowerCase())), [trips, query])
   const matches = (date: string, slot: number, source = filtered) => source.filter(trip => trip.date === date && trip.slot === slot).sort((a, b) => a.time.localeCompare(b.time))
   const summary = (date: string, slot: number) => !demandLoading && !demandError ? demand.find(row => row.date === date && row.slot === slot) : undefined
   const details = cell ? matches(cell.date, cell.slot) : []
@@ -51,7 +51,7 @@ export default function WeeklyTripCalendar({ trips, week, setWeek, busy, error, 
       <SlotWishlistDetails key={cell.date + '/' + cell.slot} request={request} date={cell.date} slot={cell.slot} />
       <div className="trip-details-list">{details.map(trip => <article key={trip.tripId} className="trip-detail-card">
         <h3>{trip.routeName}</h3><p className="trip-code">{trip.tripCode}</p>
-        <dl className="vehicle-summary"><div><dt>Giờ</dt><dd>{trip.time} → {trip.arrivalTime}</dd></div><div><dt>Xe</dt><dd>{trip.vehicle}</dd></div><div><dt>Tài xế</dt><dd>{trip.driver}</dd></div><div><dt>Bus attendant</dt><dd>{trip.busAttendant || 'Chưa phân công'}</dd></div><div><dt>Chỗ đặt</dt><dd>{trip.booked}/{trip.capacity}</dd></div><div><dt>Trạng thái</dt><dd>{trip.status === 'PAUSED' ? 'Tạm dừng' : trip.executionStatus === 'COMPLETED' ? 'Đã hoàn thành' : trip.executionStatus === 'IN_PROGRESS' ? 'Đang thực hiện' : 'Đang mở'}</dd></div></dl>
+        <dl className="vehicle-summary"><div><dt>Giờ</dt><dd>{trip.time} → {trip.arrivalTime}</dd></div><div><dt>Xe</dt><dd>{trip.vehicle}</dd></div><div><dt>Tài xế</dt><dd>{trip.driver}</dd></div><div><dt>Chỗ đặt</dt><dd>{trip.booked}/{trip.capacity}</dd></div><div><dt>Trạng thái</dt><dd>{trip.status === 'PAUSED' ? 'Tạm dừng' : trip.executionStatus === 'COMPLETED' ? 'Đã hoàn thành' : trip.executionStatus === 'IN_PROGRESS' ? 'Đang thực hiện' : 'Đang mở'}</dd></div></dl>
         <TripBookingOpeningEditor trip={trip} write={write} onUpdated={onUpdated}/>
         <ol className="trip-stop-details">{trip.stops.map(stop => <li key={stop.tripStopId}><span>{stop.name}</span><time>{stop.arrivalAt.slice(11, 16)}</time></li>)}</ol>
         <button className="secondary-button" disabled={busy || (trip.executionStatus !== undefined && trip.executionStatus !== 'READY')} onClick={() => onToggle(trip)}>{trip.status === 'PAUSED' ? 'Mở chuyến' : 'Tạm dừng'}</button>

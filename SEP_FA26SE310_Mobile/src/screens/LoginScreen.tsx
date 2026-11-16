@@ -18,7 +18,7 @@ export function LoginScreen({ onSignIn, onPasswordLogin }: Props) {
         <View style={styles.identity}>
           <Image source={require('../assets/logo.png')} style={styles.logoPlaceholder} resizeMode="contain" accessibilityLabel="FPT University logo" />
           <Text style={styles.universityName}>FPT University</Text>
-          <Text style={styles.productName}>Fbus</Text>
+          <Text style={styles.productName}>Fbus Passenger</Text>
         </View>
       </View>
 
@@ -36,9 +36,6 @@ export function LoginScreen({ onSignIn, onPasswordLogin }: Props) {
           <TouchableOpacity accessibilityRole="button" onPress={() => onSignIn('student')} style={styles.feidButton}>
             <View style={styles.feidIcon}><Text style={styles.feidIconText}>FE</Text></View>
             <Text style={styles.feidText}>Sign in with FEID</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" onPress={() => onSignIn('driver')} style={styles.driverDemoButton}>
-            <Text style={styles.driverDemoText}>Đăng nhập tài xế · bản demo</Text>
           </TouchableOpacity>
           <View style={styles.accountDivider}><View style={styles.accountDividerLine}/><Text style={styles.accountDividerText}>HOẶC</Text><View style={styles.accountDividerLine}/></View>
           <TouchableOpacity accessibilityRole="button" onPress={onPasswordLogin} style={styles.passwordLoginLink}>
@@ -74,8 +71,6 @@ const styles = StyleSheet.create({
   feidIcon: { width: 62, height: '100%', backgroundColor: '#D98200', alignItems: 'center', justifyContent: 'center' },
   feidIconText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   feidText: { flex: 1, textAlign: 'center', color: colors.white, fontSize: 15, fontWeight: '700', marginRight: 58 },
-  driverDemoButton: { alignItems: 'center', paddingVertical: 10, marginTop: 2 },
-  driverDemoText: { color: '#516577', fontSize: 12, fontWeight: '700' },
   accountDivider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 5 },
   accountDividerLine: { height: 1, backgroundColor: '#ECEFF1', flex: 1 },
   accountDividerText: { color: '#A0A8AF', fontSize: 9, fontWeight: '700' },

@@ -5,7 +5,7 @@ import Modal from './Modal'
 import EmailImportForm from './EmailImportForm'
 import '../styles/emailAccess.css'
 
-const roles: Record<string, string> = { STUDENT: 'Học sinh', LECTURER: 'Giảng viên', DRIVER: 'Tài xế', BUS_ATTENDANT: 'Bus attendant' }
+const roles: Record<string, string> = { STUDENT: 'Học sinh', LECTURER: 'Giảng viên', DRIVER: 'Tài xế' }
 
 export default function EmailAccessPanel({ request, write, download }: { request: AdminGet; write: AdminWrite; download: AdminDownload }) {
   const [page, setPage] = useState(0)

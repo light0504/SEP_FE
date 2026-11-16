@@ -19,7 +19,7 @@ const entryLabels: Record<CrewEntry, string> = {
 };
 
 export function CrewHomeScreen() {
- const {profile,role}=useAppContext(); const p=useSchedulePalette();
+ const {profile}=useAppContext(); const p=useSchedulePalette();
  const [page,setPage]=useState<'home'|'schedule'|'profile'>('home');
  const [filter,setFilter]=useState<'today'|'upcoming'|'history'>('today');
  const [section,setSection]=useState<CrewEntry>('trip'); const [selected,setSelected]=useState<number|null>(null);
@@ -32,7 +32,7 @@ export function CrewHomeScreen() {
    || (item.canManagePassengers && isCrewAtStop(item) && item.operation.currentStopPosition < item.trip.stops.length - 1));
  return <View style={[s.screen,{backgroundColor:p.background}]}>
   {page==='profile'?<ProfileScreen/>:<>
-   <View style={styles.header}><Image source={require('../assets/logo.png')} style={styles.logo}/><View style={{flex:1}}><Text style={styles.name}>{profile.name}</Text><Text style={styles.role}>{role==='driver'?'Tài xế':'Phụ xe'}</Text></View></View>
+   <View style={styles.header}><Image source={require('../assets/logo.png')} style={styles.logo}/><View style={{flex:1}}><Text style={styles.name}>{profile.name}</Text><Text style={styles.role}>Tài xế</Text></View></View>
    <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload}/> }>
     {page==='home'?<>
      <Text style={[s.title,{color:p.text}]}>Điều hành chuyến xe</Text>

@@ -12,8 +12,6 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { TripSearchScreen } from '../screens/TripSearchScreen';
-import { DriverHomeScreen } from '../screens/DriverHomeScreen';
-import { CrewHomeScreen } from '../screens/CrewHomeScreen';
 import { PasswordLoginScreen } from '../screens/PasswordLoginScreen';
 import { BookingPlansScreen } from '../screens/BookingPlansScreen';
 
@@ -21,7 +19,7 @@ type AppRoute = TabKey | 'trip-search' | 'notifications' | 'booking-plans';
 type LoginRoute = 'methods' | 'password';
 
 export function AppNavigator() {
-  const { isAuthenticated, signInDemo, signInWithPassword, trips, isDarkMode, role, authSession } = useAppContext();
+  const { isAuthenticated, signInDemo, signInWithPassword, trips, isDarkMode } = useAppContext();
   const [route, setRoute] = useState<AppRoute>('home');
   const [loginRoute, setLoginRoute] = useState<LoginRoute>('methods');
 
@@ -32,13 +30,6 @@ export function AppNavigator() {
         : <PasswordLoginScreen onBack={() => setLoginRoute('methods')} onSubmit={async (username, password) => { await signInWithPassword(username, password); setRoute('home'); }} />}
     </SafeAreaView>
   );
-
-  if (authSession && (role === 'driver' || role === 'bus-attendant')) {
-    return <SafeAreaView style={[styles.safe, isDarkMode && { backgroundColor: darkPalette.background }]}><CrewHomeScreen /></SafeAreaView>;
-  }
-  if (role === 'driver') {
-    return <SafeAreaView style={[styles.safe, isDarkMode && { backgroundColor: darkPalette.background }]}><DriverHomeScreen /></SafeAreaView>;
-  }
 
   const hasBookings = trips.some((trip) => trip.status !== undefined);
   const subPage = route === 'trip-search' || route === 'notifications' || route === 'booking-plans';

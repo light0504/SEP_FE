@@ -51,7 +51,7 @@ export function BookingQrScreen({booking,onBack}:{booking:StudentBooking;onBack:
    :error?<View style={{alignSelf:'stretch',gap:12}}><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={()=>setAttempt(v=>v+1)}/></View>
    :ticket&&seconds>0?<>
     <View accessible accessibilityLabel="Mã QR check-in động" style={{backgroundColor:'#fff',padding:16,borderRadius:14,marginTop:18}}><QRCode value={ticket.qrCode} size={Math.min(240,Math.max(140,width-104))} color="#000000" backgroundColor="#FFFFFF" quietZone={12} ecl="M"/></View>
-    <Text style={[s.title,{color:p.text,marginTop:12}]}>Tự đổi sau {seconds}s</Text><Text style={[s.meta,{color:p.muted}]}>Đưa mã cho phụ xe quét khi lên xe.</Text>
+    <Text style={[s.title,{color:p.text,marginTop:12}]}>Tự đổi sau {seconds}s</Text><Text style={[s.meta,{color:p.muted}]}>Đưa mã cho tài xế quét khi lên xe.</Text>
    </>:<ActivityIndicator style={{padding:60}}/>}
   </ScrollView>
  </View>;

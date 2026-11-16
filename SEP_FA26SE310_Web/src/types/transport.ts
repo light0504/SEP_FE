@@ -7,13 +7,13 @@ export interface ApiTrip {
   bookingOpening?: BookingOpening | null;
   bookingOpeningLead?: BookingOpeningLead | null;
   status: 'SCHEDULED' | 'PAUSED'; availableSeats: number; executionStatus?: 'READY' | 'IN_PROGRESS' | 'COMPLETED';
-  vehicleId: number | null; driverId: number | null; busAttendantId: number | null; busAttendant: string | null;
+  vehicleId: number | null; driverId: number | null;
   stops: { tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string }[];
 }
-export interface StaffMember { userId: number; fullName: string; email: string; role: 'DRIVER' | 'BUS_ATTENDANT' }
+export interface StaffMember { userId: number; fullName: string; email: string; role: 'DRIVER' }
 export interface Vehicle {
   vehicleId: number; licensePlate: string; capacity: number; driverId: number; driverName: string;
-  busAttendantId: number | null; busAttendantName: string | null; status: 'ACTIVE' | 'INACTIVE';
+  status: 'ACTIVE' | 'INACTIVE';
 }
 
 export interface SlotDemand { date: string; slot: number; tripCount: number; passengerCount: number; bookingCount: number; wishlistCount: number }

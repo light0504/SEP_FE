@@ -1,36 +1,28 @@
 {
   "expo": {
-    "name": "SeatChain",
-    "slug": "seatchain-mobile",
+    "name": "Fbus Passenger",
+    "slug": "fbus-passenger",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.seatchain.mobile"
+      "bundleIdentifier": "vn.fbus.passenger"
     },
     "android": {
-      "package": "com.seatchain.mobile",
+      "package": "vn.fbus.passenger",
       "adaptiveIcon": {
         "backgroundColor": "#F5F7F4"
       }
     },
     "plugins": [
       [
-        "expo-camera",
-        {
-          "cameraPermission": "Cho phép Fbus sử dụng camera để quét QR lên xe.",
-          "recordAudioAndroid": false,
-          "microphonePermission": false,
-          "barcodeScannerEnabled": true
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F5F7F4"
         }
       ]
-    ]
+    ],
+    "scheme": "fbus-passenger"
   }
 }

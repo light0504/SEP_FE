@@ -78,7 +78,7 @@ export function CrewTripScreen({tripId,initialSection,onBack}:{tripId:number;ini
     <View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
      <Text style={[s.title,{color:p.text}]}>{d.trip.routeName}</Text><Text style={[s.meta,{color:p.muted}]}>{formatCalendarDate(d.trip.date)} · {d.trip.time} · Slot {d.trip.slot}</Text>
      <Text selectable style={[s.meta,{color:p.muted}]}>{d.trip.tripCode}</Text><Text style={[s.meta,{color:p.text}]}>{d.trip.vehicle} · {d.trip.capacity} ghế</Text>
-     <Text style={[s.meta,{color:p.text}]}>Tài xế: {d.trip.driver}</Text><Text style={[s.meta,{color:p.text}]}>Phụ xe: {d.trip.busAttendant||'Chưa phân công'}</Text>
+     <Text style={[s.meta,{color:p.text}]}>Tài xế: {d.trip.driver}</Text>
      <Text style={[s.title,{color:p.text}]}>{d.trip.status==='PAUSED'?'Tạm dừng':inTransit?'Đang di chuyển':operationLabels[d.operation.status]}</Text>
      {d.operation.startedAt?<Text style={[s.meta,{color:p.muted}]}>Bắt đầu: {formatBookingTimestamp(d.operation.startedAt)}</Text>:null}
      {d.operation.completedAt?<Text style={[s.meta,{color:p.muted}]}>Kết thúc: {formatBookingTimestamp(d.operation.completedAt)}</Text>:null}

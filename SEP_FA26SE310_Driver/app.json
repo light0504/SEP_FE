@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Fbus Driver",
+    "slug": "fbus-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.fbus.driver"
+    },
+    "android": {
+      "package": "vn.fbus.driver",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F7F4"
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Fbus sử dụng camera để quét QR lên xe.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F7F4"
+        }
+      ]
+    ],
+    "scheme": "fbus-driver"
+  }
+}

@@ -15,8 +15,8 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const available = vehicles.filter(vehicle => vehicle.status === 'ACTIVE')
   const [routeId, setRouteId] = useState(routes[0] ? String(routes[0].routeId) : '')
   const [vehicleId, setVehicleId] = useState('')
-  const [details, setDetails] = useState({ vehicle: '', capacity: '45', driver: '', busAttendant: '' })
-  const driversList = useId(), attendantsList = useId()
+  const [details, setDetails] = useState({ vehicle: '', capacity: '45', driver: '' })
+  const driversList = useId()
   const [dates, setDates] = useState<string[]>([todayVN()])
   const [dateMode, setDateMode] = useState<'dates' | 'recurring'>('dates')
   const [recurrence, setRecurrence] = useState(initialRecurrence)
@@ -38,7 +38,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const selectVehicle = (id: string) => {
     setVehicleId(id)
     const selected = available.find(item => String(item.vehicleId) === id)
-    if (selected) setDetails({ vehicle: selected.licensePlate, capacity: String(selected.capacity), driver: selected.driverName, busAttendant: selected.busAttendantName || '' })
+    if (selected) setDetails({ vehicle: selected.licensePlate, capacity: String(selected.capacity), driver: selected.driverName })
   }
   const repeat = recurrenceDates(recurrence, time)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -49,12 +49,10 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
     setSaving(true); onBusy(true); setError('')
     try {
       const driver = findPerson(details.driver, 'DRIVER', vehicle?.driverId)
-      const attendant = findPerson(details.busAttendant, 'BUS_ATTENDANT', vehicle?.busAttendantId)
       const payload = {
         bookingOpeningLead: lead, routeId: Number(routeId), vehicleId: vehicle?.vehicleId ?? null, time, slot: Number(slot),
         vehicle: details.vehicle.trim(), capacity: Number(details.capacity),
         driver: driver?.fullName || details.driver.trim(), driverId: driver?.userId ?? null,
-        busAttendant: attendant?.fullName || details.busAttendant.trim(), busAttendantId: attendant?.userId ?? null,
       }
       if (dateMode === 'dates') onCreated(await write<ApiTrip[]>('POST', '/admin/trips/batch', { ...payload, dates }))
       else {
@@ -78,8 +76,6 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
       }} /></label><label>Số ghế<input type="number" required min={1} max={100} value={details.capacity} onChange={event => setDetails({ ...details, capacity: event.target.value })} /></label></div>
       <label>Tài xế<input required list={driversList} maxLength={420} autoComplete="off" value={details.driver} onChange={event => setDetails({ ...details, driver: event.target.value })} /></label>
       <datalist id={driversList}>{staff.filter(person => person.role === 'DRIVER').map(person => <option key={person.userId} value={staffLabel(person)} />)}</datalist>
-      <label>Bus attendant<input list={attendantsList} maxLength={420} autoComplete="off" value={details.busAttendant} onChange={event => setDetails({ ...details, busAttendant: event.target.value })} /></label>
-      <datalist id={attendantsList}>{staff.filter(person => person.role === 'BUS_ATTENDANT').map(person => <option key={person.userId} value={staffLabel(person)} />)}</datalist>
       <div className="form-row"><label>Giờ khởi hành<input type="time" required value={time} onChange={event => setTime(event.target.value)} /></label><label>Slot<select value={slot} onChange={event => setSlot(event.target.value)}>{[1, 2, 3, 4, 5, 6].map(item => <option key={item}>{item}</option>)}</select></label></div>
       <div className="trip-date-mode" role="group" aria-label="Cách chọn ngày chạy"><button type="button" aria-pressed={dateMode === 'dates'} onClick={() => setDateMode('dates')}>Ngày cụ thể</button><button type="button" aria-pressed={dateMode === 'recurring'} onClick={() => setDateMode('recurring')}>Lặp lại tùy chỉnh</button></div>
       {dateMode === 'dates' ? <><h3 className="field-heading">Ngày chạy · tối đa 90 ngày</h3><MultiDatePicker value={dates} onChange={setDates} /></> : <>

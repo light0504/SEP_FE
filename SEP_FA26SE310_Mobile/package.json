@@ -1,21 +1,20 @@
 {
-  "name": "seatchain-mobile",
+  "name": "fbus-passenger",
   "version": "1.0.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start": "expo start --lan --port 8082",
+    "android": "expo start --android --port 8082",
+    "ios": "expo start --ios --port 8082",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "expo": "^58.0.0",
-    "expo-camera": "~58.0.14",
-    "expo-constants": "~58.0.15",
+    "expo": "~58.0.25",
+    "expo-constants": "~58.0.16",
     "expo-screen-capture": "~58.0.6",
-    "expo-splash-screen": "~58.0.13",
+    "expo-splash-screen": "~58.0.14",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-qrcode-svg": "^6.3.54",

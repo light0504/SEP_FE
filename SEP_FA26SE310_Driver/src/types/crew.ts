@@ -1,6 +1,6 @@
-import type { AvailableSeat, StudentTrip } from './studentTrips';
+import type { AvailableSeat, TripInfo } from './transport';
 export interface CrewOperation { status: 'READY' | 'IN_PROGRESS' | 'COMPLETED'; currentStopPosition: number; startedAt: string | null; completedAt: string | null; inTransit?: boolean }
-export interface CrewTrip { trip: StudentTrip & { busAttendant: string | null; booked: number }; operation: CrewOperation; canDrive: boolean; canManagePassengers: boolean }
+export interface CrewTrip { trip: TripInfo & { booked: number }; operation: CrewOperation; canDrive: boolean; canManagePassengers: boolean }
 export function isCrewAtStop({ trip, operation }: CrewTrip): boolean {
   return trip.status === 'SCHEDULED' && operation.status === 'IN_PROGRESS' && !operation.inTransit;
 }
