@@ -1,4 +1,8 @@
-import React, { createContext, PropsWithChildren, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
+import type { NotificationVersion } from '../types/notifications';
+import { getTodayDate } from '../utils/calendarDate';
+import type { Semester } from '../types/semester';
 import { Alert } from 'react-native';
 import { mockProfile, mockTrips } from '../data/mockTrips';
 import { cancelReservation, checkIn, reserveSeat } from '../services/bookingService';
@@ -9,6 +13,13 @@ import type { StudentStop } from '../types/studentRoutes';
 import { AppRole, ReservationResult, Trip, UserProfile } from '../types';
 
 interface AppContextValue {
+  unreadNotificationCount: number;
+  markNotificationsRead: (notifications: NotificationVersion[], signal?: AbortSignal) => Promise<void>;
+  semesters: Semester[];
+  semesterId: string;
+  selectSemester: (id: string) => void;
+  semesterError: string;
+  reloadSemesters: () => void;
   isAuthenticated: boolean;
   role: AppRole;
   isDarkMode: boolean;
@@ -34,6 +45,10 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: PropsWithChildren) {
+  const [semesters,setSemesters]=useState<Semester[]>([]);
+  const [semesterId,setSemesterId]=useState('');
+  const [semesterError,setSemesterError]=useState('');
+  const [semesterAttempt,setSemesterAttempt]=useState(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [role, setRole] = useState<AppRole>('student');
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -78,9 +93,21 @@ export function AppProvider({ children }: PropsWithChildren) {
     return renewal;
   }, [applySession]);
 
-  const apiGet = useMemo(() => createAuthenticatedGet(() => sessionRef.current, refreshSession), [refreshSession]);
+  const rawGet = useMemo(() => createAuthenticatedGet(() => sessionRef.current, refreshSession), [refreshSession]);
+  useEffect(()=>{
+    if(!authSession){setSemesters([]);setSemesterId('');return;}
+    const controller=new AbortController();setSemesterError('');
+    rawGet<Semester[]>('/semesters',controller.signal).then(rows=>{if(!controller.signal.aborted){setSemesters(rows);setSemesterId(old=>rows.some(item=>String(item.semesterId)===old)?old:String((rows.find(item=>item.startDate<=getTodayDate()&&item.endDate>=getTodayDate())??rows[0])?.semesterId??''));}}).catch(e=>{if(!controller.signal.aborted)setSemesterError(e instanceof Error?e.message:'Không thể tải học kỳ.');});
+    return()=>controller.abort();
+  },[!!authSession,rawGet,semesterAttempt]);
+  const apiGet=useCallback<AuthenticatedGet>((path,signal)=>{
+    const scoped=['/student/bookings/my','/student/wishlists','/student/notifications','/lecturer/booking-plans'].includes(path.split('?')[0]);
+    return rawGet(path+(scoped&&semesterId?(path.includes('?')?'&':'?')+'semesterId='+semesterId:''),signal);
+  },[rawGet,semesterId]);
   const apiPut = useMemo(() => createAuthenticatedPut(() => sessionRef.current, refreshSession), [refreshSession]);
   const apiPost = useMemo(() => createAuthenticatedPost(() => sessionRef.current, refreshSession), [refreshSession]);
+
+  const { unreadNotificationCount, markNotificationsRead } = useUnreadNotifications(rawGet, apiPut, !!authSession && !isSigningOut, sessionGenerationRef.current);
 
   const savePreferredStop = useCallback(async (stop: StudentStop): Promise<void> => {
     if (signingOutRef.current) throw new Error('Đang đăng xuất. Vui lòng chờ.');
@@ -120,7 +147,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo<AppContextValue>(() => ({
+    semesters,semesterId,selectSemester:setSemesterId,semesterError,reloadSemesters:()=>setSemesterAttempt(value=>value+1),
     isAuthenticated,
+    unreadNotificationCount,
+    markNotificationsRead,
     role,
     isDarkMode,
     profile,
@@ -153,7 +183,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     },
     cancel: (tripId) => setTrips((current) => cancelReservation(current, tripId)),
     checkInTrip: (tripId) => setTrips((current) => checkIn(current, tripId)),
-  }), [apiGet, apiPost, apiPut, applySession, authSession, isAuthenticated, isDarkMode, isSigningOut, profile, refreshSession, role, savePreferredStop, signOut, trips]);
+  }), [unreadNotificationCount,markNotificationsRead,semesters,semesterId,semesterError,apiGet, apiPost, apiPut, applySession, authSession, isAuthenticated, isDarkMode, isSigningOut, profile, refreshSession, role, savePreferredStop, signOut, trips]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

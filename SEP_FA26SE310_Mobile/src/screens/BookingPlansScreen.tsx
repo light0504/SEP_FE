@@ -1,3 +1,4 @@
+import { SemesterFilter } from '../components/SemesterFilter';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
@@ -9,7 +10,7 @@ import { formatCalendarDate } from '../utils/calendarDate';
 import { planStatus, type BookingPlan } from '../types/scheduling';
 
 export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
-  const { apiGet, apiPut, role, authSession } = useAppContext(); const palette = useSchedulePalette(); const today = useTodayDate();
+  const { apiGet, apiPut, role, authSession,semesterId } = useAppContext(); const palette = useSchedulePalette(); const today = useTodayDate();
   const [plans, setPlans] = useState<BookingPlan[]>([]); const [selected, setSelected] = useState<BookingPlan | null>(null);
   const [creating, setCreating] = useState(false); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0); const busyRef = useRef(false);
@@ -21,6 +22,7 @@ export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [apiGet, role, !!authSession, attempt]);
+  useEffect(()=>{setSelected(null);setCreating(false);},[semesterId]);
   function save(plan: BookingPlan) { setPlans(current => [plan, ...current.filter(item => item.planId !== plan.planId)]); setSelected(plan); setCreating(false); setError(''); }
   async function update(action: 'retry' | 'cancel') {
     if (!selected || busyRef.current) return;
@@ -31,7 +33,7 @@ export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
   }
   const back = () => { if (busy || busyRef.current) return; if (creating) setCreating(false); else if (selected) { setSelected(null); setAttempt(value => value + 1); } else onBack(); };
   return <View style={[styles.screen, { backgroundColor: palette.background }]}><SubPageHeader title={creating ? 'Tạo lịch dài hạn' : 'Lịch dài hạn'} onBack={back} />
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><SemesterFilter disabled={busy || creating}/>
       {role !== 'lecturer' || !authSession ? <Text style={[styles.meta, { color: palette.muted }]}>Tính năng dành cho tài khoản giảng viên.</Text> : creating ? <BookingPlanForm onSaved={save} onBusy={value => { busyRef.current = value; setBusy(value); }} /> : <>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {selected ? <>

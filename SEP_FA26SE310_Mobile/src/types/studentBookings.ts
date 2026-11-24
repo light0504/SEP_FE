@@ -1,4 +1,10 @@
 export interface StudentBooking {
+  semesterId?: number;
+  semesterName?: string;
+  tripStatus?: string;
+  cancellationNote?: string | null;
+  executionStatus?: string;
+  usageStatus?: string;
   bookingId: number;
   bookingCode: string;
   tripId: number;

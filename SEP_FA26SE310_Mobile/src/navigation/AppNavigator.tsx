@@ -36,7 +36,7 @@ export function AppNavigator() {
   const tabRoute: TabKey = subPage ? 'home' : route as TabKey;
   return (
     <SafeAreaView style={[styles.safe, isDarkMode && { backgroundColor: darkPalette.background }]}>
-      {route === 'home' ? <HomeScreen onOpenBookings={() => setRoute('bookings')} onOpenProfile={() => setRoute('profile')} onOpenTripSearch={() => setRoute('trip-search')} onOpenNotifications={() => setRoute('notifications')} onOpenWishlist={() => setRoute('trip-search')} onOpenBookingPlans={() => setRoute('booking-plans')} /> : null}
+      {route === 'home' ? <HomeScreen onOpenBookings={() => setRoute('bookings')} onOpenTripSearch={() => setRoute('trip-search')} onOpenNotifications={() => setRoute('notifications')} onOpenWishlist={() => setRoute('trip-search')} onOpenBookingPlans={() => setRoute('booking-plans')} /> : null}
       {route === 'bookings' ? <BookingsScreen onFindTrips={() => setRoute('trip-search')} /> : null}
       {route === 'profile' ? <ProfileScreen /> : null}
       {route === 'trip-search' ? <TripSearchScreen onBack={() => setRoute('home')} /> : null}

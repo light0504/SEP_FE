@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dateLabel, shiftMonth, todayVN, weekdays } from '../utils/calendar'
 
-export default function MultiDatePicker({ value, onChange }: { value: string[]; onChange: (dates: string[]) => void }) {
+export default function MultiDatePicker({ value, onChange, minDate, maxDate }: { value: string[]; onChange: (dates: string[]) => void; minDate?:string; maxDate?:string }) {
   const today = todayVN()
   const [month, setMonth] = useState((value[0] || today).slice(0, 7))
   const shown = month < today.slice(0, 7) ? today.slice(0, 7) : month
@@ -15,7 +15,7 @@ export default function MultiDatePicker({ value, onChange }: { value: string[]; 
     <div className="month-navigation"><button type="button" aria-label="Tháng trước" disabled={shown <= today.slice(0, 7)} onClick={() => setMonth(shiftMonth(shown, -1))}>‹</button><strong>Tháng {Number(shown.slice(5))}, {shown.slice(0, 4)}</strong><button type="button" aria-label="Tháng sau" onClick={() => setMonth(shiftMonth(shown, 1))}>›</button></div>
     <div className="month-grid">{weekdays.map(day => <span className="weekday" key={day}>{day}</span>)}{cells.map((day, index) => {
       const key = `${shown}-${String(day).padStart(2, '0')}`
-      if (day < 1 || day > days.getUTCDate() || key < today) return <span key={`blank-${index}`} />
+      if (day < 1 || day > days.getUTCDate() || key < today || !!minDate && key < minDate || !!maxDate && key > maxDate) return <span key={`blank-${index}`} />
       const selected = value.includes(key)
       return <button type="button" key={key} aria-label={dateLabel(key)} aria-pressed={selected} disabled={!selected && value.length >= 90} className={selected ? 'day selected' : 'day'} onClick={() => toggle(key)}>{day}</button>
     })}</div>

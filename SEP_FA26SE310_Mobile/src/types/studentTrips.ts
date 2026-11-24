@@ -1,5 +1,5 @@
 export interface TripStop {
-  tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string;
+  tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string; actualArrivalAt?: string | null; actualDepartureAt?: string | null;
 }
 export interface BookingAccess { group:'STAFF'|'STUDENT'|'REGULAR';opensAt:string|null;allowed:boolean;serverTime:string }
 export interface StudentTrip {

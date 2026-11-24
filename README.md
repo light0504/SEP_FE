@@ -29,5 +29,3 @@ Cả hai app dùng EXPO_PUBLIC_API_BASE_URL=local để nhận địa chỉ back
 Fbus Passenger có tìm chuyến, đặt ghế, wishlist, QR và lịch dài hạn cho giảng viên. Fbus Driver có lịch phân công, tiến trình chuyến, quét QR, điểm danh, khách không lên xe, khách tại bến và báo cáo.
 
 Tài khoản phát triển gồm admin / Admin@12345, student / Student@12345, lecturer / Lecturer@12345 và driver / Driver@12345.
-
-Vai trò phụ xe đã ngừng sử dụng. Tài khoản, phân công và báo cáo cũ được lưu làm lịch sử, vai trò cũ bị từ chối khi đăng nhập và gọi API.

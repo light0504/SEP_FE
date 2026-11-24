@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useSemester } from '../../context/SemesterContext'
+import type { Semester } from '../../context/SemesterContext'
 import { createMockReports } from '../../mocks/reports'
 import type { ReportFilters, ReportGroup, ReportGroupRow, ReportSelection } from '../../types/reporting'
 import { downloadReportCsv, filterReportTrips, reportGroups, reportNumber, reportPercent, selectReportTrips, summarizeReport } from '../../services/reporting'
@@ -30,9 +32,15 @@ function downloadGroups(rows: ReportGroupRow[], filters: ReportFilters, label: s
   downloadReportCsv(content, 'fbus-bao-cao-mock-' + filters.from + '-' + filters.to + '.csv')
 }
 
-export default function OperationalReports() {
-  const [data] = useState(() => createMockReports())
-  const [filters, setFilters] = useState<ReportFilters>({ from: addDays(data.to, -6), to: data.to, routeId: '' })
+export default function OperationalReports(){
+ const {semester}=useSemester()
+ const today=addDays(createMockReports().to,0)
+ if(!semester||semester.startDate>today||semester.endDate<addDays(today,-41))return <div className="operational-reports"><div className="or-source"><span>Dữ liệu mô phỏng</span></div><p>Chưa có dữ liệu mô phỏng trong học kỳ này.</p></div>
+ return <ReportDashboard semester={semester}/>
+}
+function ReportDashboard({semester}:{semester:Semester}) {
+  const [data] = useState(() => {const source=createMockReports();return {...source,from:source.from<semester.startDate?semester.startDate:source.from,to:source.to>semester.endDate?semester.endDate:source.to,trips:source.trips.filter(trip=>trip.date>=semester.startDate&&trip.date<=semester.endDate)}})
+  const [filters, setFilters] = useState<ReportFilters>({ from: addDays(data.to, -6)<data.from?data.from:addDays(data.to, -6), to: data.to, routeId: '' })
   const [draft, setDraft] = useState(filters)
   const [error, setError] = useState('')
   const [slotView, setSlotView] = useState<SlotReportView>({ period: 'day', page: 0 })
@@ -55,7 +63,7 @@ export default function OperationalReports() {
     setFilters({ ...draft }); setSelection(null); setTripId(null); setSlotView(previous => ({ ...previous, page: 0 })); setError('')
   }
   function quick(days: number) {
-    const next = { ...filters, from: addDays(data.to, 1 - days), to: data.to }
+    const next = { ...filters, from: addDays(data.to, 1 - days)<data.from?data.from:addDays(data.to,1-days), to: data.to }
     setDraft(next); setFilters(next); setSelection(null); setTripId(null); setError('')
   }
   function openTrip(id: string) { setTripId(id); focusHeading() }

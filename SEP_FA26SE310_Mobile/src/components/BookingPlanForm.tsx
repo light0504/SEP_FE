@@ -9,10 +9,12 @@ import { planStatus, type BookingPlan, type PlanInput, type PlanPreview } from '
 import { colors } from '../theme/colors';
 
 export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPlan) => void; onBusy: (busy: boolean) => void }) {
-  const palette = useSchedulePalette(); const { apiPost } = useAppContext(); const today = useTodayDate();
+  const palette = useSchedulePalette(); const { apiPost,semesters,semesterId } = useAppContext(); const today = useTodayDate();
   const { routes, routeId, selectRoute, stops, routesLoading, stopsLoading, routesError, stopsError, retryRoutes, retryStops } = useStudentRoutes();
   const [origin, setOrigin] = useState(''); const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState(today); const [endDate, setEndDate] = useState(addCalendarDays(today, 29));
+  const semester=semesters.find(item=>String(item.semesterId)===semesterId);
+  const first=semester&&semester.startDate>today?semester.startDate:today;
+  const [startDate, setStartDate] = useState(first); const [endDate, setEndDate] = useState(semester?.endDate??addCalendarDays(first,29));
   const [weekdays, setWeekdays] = useState([1, 2, 3, 4, 5]); const [slot, setSlot] = useState('1');
   const [preview, setPreview] = useState<PlanPreview | null>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [wishlistMissingTrips, setWishlistMissingTrips] = useState(false);
@@ -25,7 +27,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
   const originIndex = stops.findIndex(stop => String(stop.stopId) === origin);
   const destinationIndex = stops.findIndex(stop => String(stop.stopId) === destination);
   const rangeDays = (Date.parse(endDate + 'T00:00:00Z') - Date.parse(startDate + 'T00:00:00Z')) / 86400000 + 1;
-  const valid = !!routeId && originIndex >= 0 && destinationIndex > originIndex && weekdays.length > 0 && isBookableDate(startDate, today) && isBookableDate(endDate, startDate) && rangeDays <= 90 && !routesLoading && !stopsLoading && !routesError && !stopsError;
+  const valid = !!routeId && originIndex >= 0 && destinationIndex > originIndex && weekdays.length > 0 && isBookableDate(startDate, today) && isBookableDate(endDate, startDate) && rangeDays <= 366 && !!semester && startDate>=semester.startDate && endDate<=semester.endDate && !routesLoading && !stopsLoading && !routesError && !stopsError;
   const input = (): PlanInput => ({ routeId: routeId!, boardingStopId: Number(origin), alightingStopId: Number(destination), startDate, endDate, weekdays: [...weekdays].sort((a, b) => a - b), slot: Number(slot) });
   async function run(commit: boolean) {
     if (!valid || busyRef.current) return;
@@ -40,7 +42,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể đặt lịch.'); }
     finally { busyRef.current = false; setBusy(false); onBusy(false); }
   }
-  return <View>
+  return <View><Text style={[styles.meta,{color:palette.muted}]}>{semester?.name} · {semester?.startDate} – {semester?.endDate}</Text>
     <ScheduleSelect label="Tuyến xe *" value={routeId === null ? '' : String(routeId)} options={routes.map(route => ({ value: String(route.routeId), label: route.name }))} disabled={busy || routesLoading} onChange={value => selectRoute(Number(value))} />
     {routesLoading || stopsLoading ? <ActivityIndicator /> : null}
     {routesError ? <View><Text style={styles.error}>{routesError}</Text><ScheduleButton title="Tải lại tuyến" secondary onPress={retryRoutes} disabled={busy} /></View> : null}
@@ -51,7 +53,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
       <ScheduleDate disabled={busy} label="Từ ngày *" value={startDate} minimum={today} onChange={date => { setStartDate(date); if (endDate < date) setEndDate(date); }} />
       <ScheduleDate disabled={busy} label="Đến ngày *" value={endDate} minimum={startDate < today ? today : startDate} onChange={setEndDate} />
     </View>
-    {rangeDays > 90 ? <Text style={styles.error}>Khoảng đặt lịch tối đa 90 ngày.</Text> : null}
+    {semester&&(startDate<semester.startDate||endDate>semester.endDate)?<Text style={styles.error}>Chọn ngày trong {semester.name}.</Text>:null}
     <Text style={[styles.label, { color: palette.muted }]}>Lặp lại vào *</Text>
     <View style={[styles.chips, { marginBottom: 16 }]}>{[1, 2, 3, 4, 5, 6, 7].map(day => {
       const selected = weekdays.includes(day);

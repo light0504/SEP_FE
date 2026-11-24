@@ -1,9 +1,12 @@
-import React, { useRef, useState } from 'react';
+import { PassengerHistoryScreen } from './PassengerHistoryScreen';
+import { SemesterFilter } from '../components/SemesterFilter';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { TripCard } from '../components/TripCard';
 import { BookingCard } from '../components/BookingCard';
+import { LIST_PAGE_SIZE, ListPagination } from '../components/ListPagination';
 import { BookingQrScreen } from './BookingQrScreen';
 import type { StudentBooking } from '../types/studentBookings';
 import { useMyBookings } from '../hooks/useMyBookings';
@@ -19,8 +22,18 @@ export function BookingsScreen({ onFindTrips }: Props) {
 }
 
 function LiveBookingsScreen({ onFindTrips }: Props) {
-  const { isDarkMode, apiPut } = useAppContext();
-  const { bookings, loading, error, reload } = useMyBookings();
+  const { isDarkMode, apiPut, semesterId } = useAppContext();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [page, setPage] = useState(0);
+  const { bookings: allBookings, loading, error, reload } = useMyBookings();
+  const [history,setHistory]=useState(false);
+  const bookings=allBookings.filter(item=>item.status==='RESERVED'&&!!item.departureAt&&Date.parse(item.departureAt+'+07:00')>Date.now()||item.status==='CHECKED_IN'&&!item.alightedAt&&item.executionStatus!=='COMPLETED');
+  const totalPages = Math.ceil(bookings.length / LIST_PAGE_SIZE);
+  const currentPage = Math.min(page, Math.max(0, totalPages - 1));
+  const visibleBookings = bookings.slice(currentPage * LIST_PAGE_SIZE, (currentPage + 1) * LIST_PAGE_SIZE);
+  useEffect(() => { setPage(0); scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [semesterId]);
+  useEffect(() => { if (!loading && !error) setPage(currentPage); }, [loading, error, currentPage]);
+  const changePage = (next: number) => { setPage(next); scrollRef.current?.scrollTo({ y: 0, animated: true }); };
   const [qrBooking,setQrBooking]=useState<StudentBooking|null>(null);
   const [cancelling, setCancelling] = useState(false);
   const cancellingRef = useRef(false);
@@ -34,19 +47,20 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
         .finally(() => { cancellingRef.current = false; setCancelling(false); });
     } },
   ]);
-  const cancelledCount = bookings.filter(booking => booking.status === 'CANCELLED').length;
 
+
+  if(history)return <PassengerHistoryScreen onBack={()=>{setHistory(false);reload();}}/>;
   if(qrBooking) return <BookingQrScreen booking={qrBooking} onBack={()=>{setQrBooking(null);reload();}}/>;
 
-  return <ScrollView style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
+  return <ScrollView ref={scrollRef} style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.green} colors={[colors.green]} />}>
-    <AppHeader title="Chỗ của tôi" />
+    <AppHeader title="Chỗ của tôi" /><TouchableOpacity accessibilityRole="button" disabled={cancelling} onPress={()=>setHistory(true)} style={styles.reloadButton}><Text style={styles.reloadText}>Lịch sử ›</Text></TouchableOpacity><SemesterFilter disabled={cancelling}/>
     <View style={styles.listHeading}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={reload} style={[styles.reloadButton, loading && styles.reloadDisabled]}><Text style={styles.reloadText}>↻ Tải lại</Text></TouchableOpacity>
     </View>
     {!loading && !error ? <View style={styles.summary}>
       <Text style={styles.number}>{bookings.length.toString().padStart(2, '0')}</Text>
-      <View><Text style={styles.summaryTitle}>Tổng số đặt chỗ</Text>{cancelledCount ? <Text style={styles.caption}>{cancelledCount} đã hủy</Text> : null}</View>
+      <View><Text style={styles.summaryTitle}>Chỗ đã đặt sắp tới</Text></View>
     </View> : null}
     {loading ? <View accessibilityRole="progressbar" accessibilityLabel="Đang tải danh sách đặt chỗ" style={[styles.empty, isDarkMode && { backgroundColor: darkPalette.surface }]}>
       <ActivityIndicator size="large" color={colors.green} /><Text style={[styles.loadingText, isDarkMode && { color: darkPalette.muted }]}>Đang tải danh sách đặt chỗ…</Text>
@@ -55,8 +69,11 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
     </View> : bookings.length === 0 ? <View style={[styles.empty, isDarkMode && { backgroundColor: darkPalette.surface }]}>
       <Text style={styles.emptyIcon}>⌁</Text><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Chưa có đặt chỗ nào</Text>
       <PrimaryButton title="Tìm chuyến xe" onPress={onFindTrips} />
-    </View> : bookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling} onOpenQr={()=>setQrBooking(booking)}
+    </View> : visibleBookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling} onOpenQr={()=>setQrBooking(booking)}
       onCancel={booking.status === 'RESERVED' && (!booking.departureAt || new Date(`${booking.departureAt}+07:00`).getTime() > Date.now()) ? () => confirmCancel(booking.bookingId) : undefined} />)}
+    {!loading && !error && bookings.length > 0 ? <ListPagination page={currentPage}
+      totalElements={bookings.length} totalPages={totalPages} disabled={cancelling}
+      onPageChange={changePage} /> : null}
   </ScrollView>;
 }
 

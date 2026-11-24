@@ -1,0 +1,69 @@
+.operation-modal.modal-wide{width:min(1180px,calc(100vw - 32px));max-height:92dvh;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.modal-wide>.modal-heading{padding:22px 26px 18px;margin:0;border-bottom:1px solid #dfe7e2;flex-shrink:0}
+.modal-wide>.modal-heading h2{font-size:20px;margin:0}
+.modal-wide>.modal-heading .close-button{height:34px;width:34px;flex-shrink:0}
+.modal-wide>.modal-body{padding:24px 26px;overflow:auto;overscroll-behavior:contain}
+.slot-details{font-size:13px;line-height:1.5;color:#294136}
+.slot-details .primary-button,.slot-details .secondary-button{font-size:13px;min-height:38px;padding:8px 13px}
+.slot-detail-section+.slot-detail-section{margin-top:26px;padding-top:24px;border-top:1px solid #e2e9e5}
+.slot-details h3{font-size:16px;margin:0 0 14px;font-weight:700;color:#203c2e}
+.slot-details h4{font-size:15px;margin:0;font-weight:700;color:#203c2e}
+.slot-details h5{font-size:12px;margin:0 0 12px;font-weight:700;color:#677c6e}
+.slot-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.slot-section-heading>h3{margin-bottom:0}
+.slot-section-heading>span,.slot-section-heading small{color:#6b7d72;font-size:12px}
+.slot-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.slot-overview>div{border:1px solid #e1e9e3;background:#f7faf8;border-radius:10px;padding:16px 18px}
+.slot-overview dt{font-size:12px;color:#6b7d72;margin-bottom:5px}
+.slot-overview dd{font-size:26px;font-weight:750;margin:0;line-height:1.3}
+.slot-overview dd small{font-size:12px;font-weight:500;margin-left:8px}
+.slot-overview>.has-wishlist{background:#fff8e9;border-color:#efdfb7}
+.slot-trip-filters{display:flex;align-items:end;gap:12px;margin:18px 0}
+.slot-details .slot-trip-filters label{display:flex;flex-direction:column;font-size:12px;font-weight:600;gap:6px;margin:0}
+.slot-trip-filters label:first-child{flex:1}
+.slot-trip-filters label:last-child{width:180px}
+.slot-details input,.slot-details select{font-size:13px;min-height:40px;margin-top:0;border-radius:8px;border-color:#d7e2da}
+.slot-trip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.slot-trip-card{min-width:0;border:1px solid #dce6df;border-radius:12px;overflow:hidden;background:#fff}
+.slot-trip-card>header{padding:18px;background:#f6faf7;border-bottom:1px solid #e3eae5;flex-wrap:nowrap}
+.slot-trip-card>header>div{min-width:0}
+.slot-trip-card h4{overflow-wrap:anywhere}
+.slot-trip-card .trip-code{font-size:11px;margin:5px 0 0;color:#6a7d70;overflow-wrap:anywhere}
+.slot-trip-status{font-size:11px!important;white-space:nowrap;background:#e6f2ea;color:#286444!important;border-radius:6px;padding:4px 8px;flex-shrink:0}
+.slot-trip-status.is-cancelled{background:#fff0ec;color:#a04432!important}
+.slot-trip-status.is-paused{background:#fff4dd;color:#8a6526!important}
+.slot-card-section{padding:16px 18px}
+.slot-card-section+.slot-card-section{border-top:1px solid #edf1ee}
+.slot-trip-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:0}
+.slot-trip-facts dt{font-size:12px;color:#6b7d72;margin-bottom:4px}
+.slot-trip-facts dd{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.slot-trip-stops{list-style:none;counter-reset:slot-stop;padding:0;margin:0;display:grid;gap:10px}
+.slot-trip-stops li{display:flex;align-items:baseline;gap:10px;font-size:13px;counter-increment:slot-stop}
+.slot-trip-stops li:before{content:counter(slot-stop);display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#eef5f0;color:#4b715b;flex-shrink:0;font-size:11px}
+.slot-stop-content{flex:1;min-width:0}
+.slot-trip-stops li span{display:block;overflow-wrap:anywhere}
+.slot-trip-card .trip-booking-opening{margin:0}
+.slot-trip-card .trip-booking-opening h4{font-size:12px;color:#677c6e;margin:0 0 10px}
+.slot-trip-card .trip-booking-opening .vehicle-summary{padding:10px 12px;margin:10px 0}
+.slot-trip-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #edf1ee;padding:14px 18px}
+.slot-trip-actions .cancel-trip-button{margin-left:0}
+.slot-trip-actions .operation-error{width:100%;margin:0}
+.slot-wishlist-groups{display:grid;gap:14px;margin-top:16px}
+.slot-wishlist-route{border:1px solid #e4dfcd;border-radius:10px;padding:18px;background:#fffdf8}
+.slot-wishlist-route>.slot-section-heading{margin-bottom:14px}
+.slot-wishlist-route small{display:block;margin-top:4px}
+.slot-wishlist-count{font-size:12px!important;padding:4px 9px;border-radius:6px;background:#fff0c9;color:#84621f!important;font-weight:600;white-space:nowrap}
+.slot-wishlist-leg{border-top:1px solid #eee9dc;padding:12px 0 0;margin-top:12px}
+.slot-wishlist-leg>summary{cursor:pointer;font-size:13px;display:list-item}
+.slot-wishlist-leg>summary span{margin-right:12px}
+.slot-wishlist-leg>summary strong{font-size:12px;color:#856524;white-space:nowrap}
+.slot-people-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.slot-people-list>div{display:flex;flex-direction:column;gap:4px;padding:12px;background:#fff;border:1px solid #eae5d9;border-radius:7px;min-width:0}
+.slot-people-list strong{font-size:13px}
+.slot-people-list span{color:#6b7d72;font-size:12px;overflow-wrap:anywhere}
+.slot-empty{font-size:13px;color:#6b7d72;padding:16px 0;margin:0}
+.slot-details :focus-visible{outline:2px solid #28734e;outline-offset:3px}
+@media(max-width:850px){.slot-trip-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.operation-modal.modal-wide{width:calc(100vw - 16px);max-height:94dvh}.modal-backdrop:has(.modal-wide){padding:8px}.modal-wide>.modal-heading{padding:18px 16px 14px}.modal-wide>.modal-body{padding:18px 16px}.modal-wide>.modal-heading h2{font-size:18px}.slot-overview{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.slot-overview>div{padding:12px}.slot-overview dd{font-size:24px}.slot-overview>.has-wishlist{grid-column:1/-1}.slot-trip-filters{flex-direction:column;align-items:stretch}.slot-trip-filters label:last-child{width:100%}.slot-trip-card>header{flex-wrap:wrap}.slot-people-list{grid-template-columns:1fr}.slot-wishlist-route{padding:14px}.slot-wishlist-leg>summary span{display:block;margin:0 0 4px}}.slot-stop-actual { display: block; margin-top: 4px; color: var(--muted, #718096); font-size: 12px; line-height: 1.6; }
+.slot-wishlist-route-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){.slot-wishlist-route-actions{width:100%;justify-content:space-between}}

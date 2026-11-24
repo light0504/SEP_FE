@@ -1,0 +1,82 @@
+import '../styles/crewReports.css'
+import { useEffect, useState } from 'react'
+import type { AdminGet, AdminWrite } from '../services/apiClient'
+import type { CrewReport } from '../types/crewReports'
+import { reportCategories, reportPriorities, reportStatuses, reportTimestamp } from '../utils/crewReports'
+import IncidentReportDetail from '../components/reports/IncidentReportDetail'
+
+const PAGE_SIZE = 10
+
+export default function IncidentReportsPage({ request, write }: { request: AdminGet; write: AdminWrite }) {
+  const [rows, setRows] = useState<CrewReport[]>([])
+  const [filter, setFilter] = useState('')
+  const [page, setPage] = useState(0)
+  const [hasNext, setHasNext] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [selected, setSelected] = useState<CrewReport | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true); setError(''); setRows([]); setHasNext(false)
+    const path = (index: number) => '/admin/reports?page=' + index + '&size=' + PAGE_SIZE + (filter ? '&status=' + filter : '')
+    Promise.all([
+      request<CrewReport[]>(path(page), controller.signal),
+      request<CrewReport[]>(path(page + 1), controller.signal).catch(() => null),
+    ]).then(([items, next]) => {
+        if (controller.signal.aborted) return
+        if (!items.length && page > 0) { setPage(value => Math.max(0, value - 1)); return }
+        setRows(items); setHasNext(next ? next.length > 0 : items.length === PAGE_SIZE)
+      })
+      .catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải báo cáo.') })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [request, page, filter, attempt])
+
+  useEffect(() => {
+    const update = () => setAttempt(value => value + 1)
+    window.addEventListener('fbus:cancellation-reviewed', update)
+    return () => window.removeEventListener('fbus:cancellation-reviewed', update)
+  }, [])
+
+  if (selected) return <IncidentReportDetail report={selected} write={write}
+    onBack={() => { setSelected(null); setAttempt(value => value + 1) }}
+    onUpdated={report => { setSelected(report); setAttempt(value => value + 1) }} />
+
+  return <>
+    <div className="operation-toolbar">
+      <label className="report-filter">Trạng thái
+        <select value={filter} disabled={loading} onChange={event => { setFilter(event.target.value); setPage(0) }}>
+          <option value="">Tất cả</option>
+          {Object.entries(reportStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <button type="button" className="secondary-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Tải lại</button>
+    </div>
+    <section className="panel">
+      {loading ? <p className="users-message" role="status">Đang tải…</p>
+        : error ? <div className="users-message"><p role="alert" className="operation-error">{error}</p><button type="button" className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></div>
+        : !rows.length ? <p className="users-message">Chưa có báo cáo.</p>
+        : <div className="table-scroll"><table className="crew-reports-table">
+          <thead><tr><th>Chuyến xe</th><th>Người gửi</th><th>Nội dung</th><th>Mức độ</th><th>Trạng thái</th><th /></tr></thead>
+          <tbody>{rows.map(item => <tr key={item.reportId}>
+            <td><strong>{item.routeName}</strong><small>{item.vehicle} · {reportTimestamp(item.departureAt)}</small></td>
+            <td>{item.reporter}<small>{reportTimestamp(item.createdAt)}</small></td>
+            <td><strong>{reportCategories[item.category] || item.category}</strong>
+              {item.cancellationRequested && <small className="report-cancellation-label">Yêu cầu hủy chuyến</small>}
+              <span className="report-preview">{item.description}</span>
+            </td>
+            <td className={item.priority === 'URGENT' ? 'operation-error' : ''}>{reportPriorities[item.priority] || item.priority}</td>
+            <td><span className={'report-status report-status-' + item.status.toLowerCase()}>{reportStatuses[item.status] || item.status}</span></td>
+            <td><button type="button" className="secondary-button" aria-label={'Xem báo cáo ' + item.reportId} onClick={() => setSelected(item)}>Xem báo cáo</button></td>
+          </tr>)}</tbody>
+        </table></div>}
+    </section>
+    {!loading && !error && (rows.length > 0 || page > 0) && <div className="report-pagination">
+      <button type="button" className="secondary-button" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Trước</button>
+      <span aria-live="polite">Trang {page + 1}</span>
+      <button type="button" className="secondary-button" disabled={!hasNext} onClick={() => setPage(value => value + 1)}>Sau</button>
+    </div>}
+  </>
+}

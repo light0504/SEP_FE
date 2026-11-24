@@ -1,0 +1,1 @@
+export interface Semester { semesterId:number;name:string;term:'SPRING'|'SUMMER'|'FALL';year:number;startDate:string;endDate:string }

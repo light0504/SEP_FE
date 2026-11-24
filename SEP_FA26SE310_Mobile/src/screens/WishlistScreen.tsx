@@ -1,3 +1,4 @@
+import { SemesterFilter } from '../components/SemesterFilter';
 import React from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
@@ -12,7 +13,7 @@ export function WishlistScreen({ onBack, onFindTrips }: { onBack: () => void; on
   const wishlists = useWishlists();
   const labels = { ACTIVE: 'Đang chờ', CANCELLED: 'Đã rút', FULFILLED: 'Đã có chỗ' };
   return <View style={[styles.screen, { backgroundColor: palette.background }]}><SubPageHeader title="Wishlist" onBack={onBack} />
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content}><SemesterFilter disabled={wishlists.busy}/>
       {!authSession ? <Text style={[styles.meta, { color: palette.muted }]}>Đăng nhập bằng tài khoản để dùng wishlist.</Text> : <>
         <ScheduleButton title="Tải lại" secondary disabled={wishlists.loading || wishlists.busy} onPress={wishlists.reload} />
         {wishlists.loading ? <ActivityIndicator /> : null}

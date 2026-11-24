@@ -1,29 +1,31 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Page } from '../types'
 import type { AdminGet, AdminWrite } from '../services/apiClient'
-import type { ApiRoute, ApiTrip, StopInfo, Vehicle, StaffMember } from '../types/transport'
+import type { ApiRoute, ApiTrip, StopInfo, Vehicle, StaffMember, TripCreatePreset } from '../types/transport'
 import Modal from '../components/Modal'
 import TripCreateForm from '../components/TripCreateForm'
 import WeeklyTripCalendar from '../components/WeeklyTripCalendar'
-import RecurringTripRules from '../components/RecurringTripRules'
 import { startOfWeek, todayVN } from '../utils/calendar'
 import '../styles/operations.css'
+import { useSemester } from '../context/SemesterContext'
 
 type FormKind = 'stop' | 'route' | 'trip' | null
 type RoutePoint = { stopId: string; offsetMinutes: number }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Không thể xử lý yêu cầu.'
 
-export default function OperationsPage({ page, request, write }: { page: Exclude<Page, 'users' | 'vehicles' | 'reports'>; request: AdminGet; write: AdminWrite }) {
+export default function OperationsPage({ page, request, write }: { page: Exclude<Page, 'users' | 'vehicles' | 'incident-reports' | 'statistics' | 'semesters'>; request: AdminGet; write: AdminWrite }) {
+  const {semester}=useSemester()
   const [routes, setRoutes] = useState<ApiRoute[]>([])
   const [stops, setStops] = useState<StopInfo[]>([])
   const [trips, setTrips] = useState<ApiTrip[]>([])
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [staff, setStaff] = useState<StaffMember[]>([])
-  const [week, setWeek] = useState(() => startOfWeek(todayVN()))
+  const [week, setWeek] = useState(() => startOfWeek(semester && (todayVN()<semester.startDate||todayVN()>semester.endDate)?semester.startDate:todayVN()))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState<FormKind>(null)
+  const [tripPreset, setTripPreset] = useState<TripCreatePreset | null>(null)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
@@ -45,10 +47,21 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
     return () => controller.abort()
   }, [request, attempt, page])
 
+  useEffect(() => {
+    const updated = () => setAttempt(value => value + 1)
+    window.addEventListener('fbus:cancellation-reviewed', updated)
+    return () => window.removeEventListener('fbus:cancellation-reviewed', updated)
+  }, [])
+
   const open = (kind: FormKind) => {
-    setFormError(''); setNotice(''); setForm(kind)
+    setFormError(''); setNotice(''); setTripPreset(null); setForm(kind)
   }
-  const close = () => { if (!busy) { setForm(null); setFormError('') } }
+  const close = () => { if (!busy) { setForm(null); setTripPreset(null); setFormError('') } }
+  const arrangeTrip = (preset: TripCreatePreset) => {
+    if (busy || loading) return
+    if (!routes.some(route => route.routeId === preset.routeId)) { setError('Không tìm thấy tuyến xe. Vui lòng tải lại.'); return }
+    setTripPreset(preset); setFormError(''); setNotice(''); setForm('trip')
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -102,12 +115,11 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
         </article>)}</section>
         {!routes.length ? <section className="panel users-message">Chưa có tuyến xe.</section> : null}
         <section className="panel stop-directory"><h2>Điểm dừng</h2>{stops.length ? stops.map(stop => <div key={stop.stopId}><strong>{stop.name}</strong><small>{stop.stopCode} · {stop.address}</small></div>) : <p>Chưa có điểm dừng.</p>}</section>
-      </> : <WeeklyTripCalendar write={write} onUpdated={updated=>setTrips(current=>current.map(trip=>trip.tripId===updated.tripId?updated:trip))} request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
+      </> : <WeeklyTripCalendar onArrangeTrip={arrangeTrip} onBusy={setBusy} write={write} onUpdated={updated=>setTrips(current=>current.map(trip=>trip.tripId===updated.tripId?updated:trip))} request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} />}
     </> : null}
 
-    {page === 'trips' && !loading && !error ? <RecurringTripRules request={request} write={write} onChanged={() => setAttempt(value => value + 1)} /> : null}
-    {form ? <Modal title={form === 'stop' ? 'Thêm điểm dừng' : form === 'route' ? 'Tạo tuyến' : 'Tạo chuyến'} busy={busy} onClose={close}>
-      {form === 'trip' ? <TripCreateForm routes={routes} vehicles={vehicles} staff={staff} write={write} onBusy={setBusy} onClose={close} onCreated={created => { setForm(null); if (created[0]) setWeek(startOfWeek(created[0].date)); setNotice(created.length ? `Đã tạo ${created.length} chuyến` : 'Đã lưu lịch lặp'); setAttempt(value => value + 1) }} /> : <form onSubmit={submit}>
+    {form ? <Modal title={form === 'stop' ? 'Thêm điểm dừng' : form === 'route' ? 'Tạo tuyến' : tripPreset ? 'Bố trí chuyến xe' : 'Tạo chuyến'} busy={busy} onClose={close}>
+      {form === 'trip' ? <TripCreateForm initialValues={tripPreset ?? undefined} routes={routes} vehicles={vehicles} staff={staff} write={write} onBusy={setBusy} onClose={close} onCreated={created => { setForm(null); setTripPreset(null); if (created[0]) setWeek(startOfWeek(created[0].date)); setNotice(created.length ? `Đã tạo ${created.length} chuyến` : 'Đã lưu lịch lặp'); setAttempt(value => value + 1) }} /> : <form onSubmit={submit}>
         <fieldset disabled={busy} className="operation-fields">
           {form === 'stop' ? <>
             <label>Mã điểm dừng<input required pattern="[A-Za-z0-9_-]+" maxLength={60} value={newStop.stopCode} onChange={event => setNewStop({ ...newStop, stopCode: event.target.value })} /></label>

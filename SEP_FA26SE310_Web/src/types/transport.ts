@@ -6,9 +6,9 @@ export interface ApiTrip {
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number; booked: number;
   bookingOpening?: BookingOpening | null;
   bookingOpeningLead?: BookingOpeningLead | null;
-  status: 'SCHEDULED' | 'PAUSED'; availableSeats: number; executionStatus?: 'READY' | 'IN_PROGRESS' | 'COMPLETED';
+  semesterId: number; cancellationNote: string | null; status: 'SCHEDULED' | 'PAUSED' | 'CANCELLED'; availableSeats: number; executionStatus?: 'READY' | 'IN_PROGRESS' | 'COMPLETED';
   vehicleId: number | null; driverId: number | null;
-  stops: { tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string }[];
+  stops: { tripStopId: number; stopId: number; name: string; position: number; arrivalAt: string; actualArrivalAt?: string | null; actualDepartureAt?: string | null }[];
 }
 export interface StaffMember { userId: number; fullName: string; email: string; role: 'DRIVER' }
 export interface Vehicle {
@@ -17,6 +17,13 @@ export interface Vehicle {
 }
 
 export interface SlotDemand { date: string; slot: number; tripCount: number; passengerCount: number; bookingCount: number; wishlistCount: number }
-export interface AdminWishlist { wishlistId: number; userId: number; fullName: string; email: string; routeName: string; boardingStop: string; alightingStop: string; date: string; slot: number; status: string }
+export interface AdminWishlist { routeId: number; boardingStopId: number; alightingStopId: number; wishlistId: number; userId: number; fullName: string; email: string; routeName: string; boardingStop: string; alightingStop: string; date: string; slot: number; status: string }
 
 export interface RecurringTripRule { ruleId: number; routeName: string; vehicle: string; slot: number; time: string; startDate: string; intervalWeeks: number; weekdays: number[]; endType: 'NEVER' | 'UNTIL' | 'COUNT' | 'WEEKS'; untilDate: string | null; occurrences: number | null; weeks?: number | null; generatedCount: number; generatedThrough: string; status: 'ACTIVE' | 'PAUSED' | 'COMPLETED'; lastError: string | null }
+
+export interface TripCreatePreset {
+  routeId: number;
+  date: string;
+  slot: number;
+  wishlist: { total: number; legs: { boardingStop: string; alightingStop: string; requests: number }[] };
+}

@@ -6,15 +6,23 @@ import { loginAdmin, logoutAdmin, refreshAdminSession, type AdminSession } from 
 import { createAdminDownload, createAdminGet, createAdminWrite } from './services/apiClient'
 import UsersPage from './pages/UsersPage'
 import VehiclesPage from './pages/VehiclesPage'
-import ReportsPage from './pages/ReportsPage'
+import IncidentReportsPage from './pages/IncidentReportsPage'
+import StatisticsPage from './pages/StatisticsPage'
+import CancellationRequestAlerts from './components/CancellationRequestAlerts'
+import SemestersPage from './pages/SemestersPage'
+import { SemesterProvider, SemesterSelector, useSemester } from './context/SemesterContext'
+import type { AdminGet, AdminWrite, AdminDownload } from './services/apiClient'
+import './styles/semesters.css'
 
 const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'overview', icon: '▦', label: 'Tổng quan' },
+  { id: 'semesters', icon: '▦', label: 'Học kỳ' },
   { id: 'trips', icon: '↔', label: 'Quản lý chuyến xe' },
   { id: 'routes', icon: '⌖', label: 'Tuyến & điểm dừng' },
   { id: 'vehicles', icon: '▣', label: 'Quản lý xe' },
   { id: 'users', icon: '♙', label: 'Người dùng' },
-  { id: 'reports', icon: '▥', label: 'Báo cáo' },
+  { id: 'incident-reports', icon: '⚑', label: 'Báo cáo sự cố' },
+  { id: 'statistics', icon: '▥', label: 'Thống kê' },
 ]
 
 export default function App() {
@@ -88,7 +96,7 @@ export default function App() {
 
   if (!adminSession) return <AdminLoginScreen notice={logoutWarning} onLogin={async (username, password) => { setLogoutWarning(''); updateAdminSession(await loginAdmin(username, password)) }} />
 
-  return <div className="app-shell">
+  return <SemesterProvider request={apiGet}><div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
       <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview') }}><span className="brand-mark">S</span><span>Seat<span className="brand-light">Chain</span></span></a>
 
@@ -99,12 +107,23 @@ export default function App() {
       </div>
     </aside>
     {mobileNav && <button className="backdrop" aria-label="Đóng menu" onClick={() => setMobileNav(false)} />}
+    <CancellationRequestAlerts request={apiGet} write={apiWrite}/>
     <main className="main-area">
 
       <div className="content">
         <button type="button" className="mobile-menu content-menu" aria-label={mobileNav ? 'Đóng menu' : 'Mở menu'} aria-controls="admin-navigation" aria-expanded={mobileNav} onClick={() => setMobileNav(value => !value)}>☰</button>
-        {page === 'reports' ? <ReportsPage request={apiGet} write={apiWrite} /> : page === 'users' ? <UsersPage request={apiGet} write={apiWrite} download={apiDownload} /> : page === 'vehicles' ? <VehiclesPage request={apiGet} write={apiWrite} /> : <OperationsPage page={page} request={apiGet} write={apiWrite} />}
+        <AdminContent page={page} request={apiGet} write={apiWrite} download={apiDownload}/>
       </div>
     </main>
-  </div>
+  </div></SemesterProvider>
+}
+
+function AdminContent({page,request,write,download}:{page:Page;request:AdminGet;write:AdminWrite;download:AdminDownload}){
+ const {request:scoped,selectedId,semester,loading,error}=useSemester()
+ if(page==='semesters')return <SemestersPage write={write}/>
+ if(page==='users')return <UsersPage request={request} write={write} download={download}/>
+ if(page==='vehicles')return <VehiclesPage request={request} write={write}/>
+ return <><SemesterSelector/>{loading?<p role="status">Đang tải…</p>:error?null:!semester?<p>Chọn hoặc tạo học kỳ.</p>:<div key={selectedId}>
+ {page==='incident-reports'?<IncidentReportsPage request={scoped} write={write}/>:page==='statistics'?<StatisticsPage/>:<OperationsPage page={page} request={scoped} write={write}/>}
+ </div>}</>
 }

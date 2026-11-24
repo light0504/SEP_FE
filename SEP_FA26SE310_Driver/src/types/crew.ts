@@ -17,7 +17,7 @@ export interface CrewWalkIn {
   seatId: number;
   idempotencyKey: string;
 }
-export interface CrewReport { reportId: number; tripId: number; tripCode: string; routeName: string; vehicle: string; reporter: string; reporterRole: string; category: string; priority: string; location: string; description: string; status: string; createdAt: string; resolution: string | null; resolvedBy: string | null; updatedAt: string | null }
+export interface CrewReport { cancellationRequested: boolean; cancellationDecision: 'PENDING' | 'APPROVED' | 'DECLINED' | null; departureAt: string; tripStatus: string; executionStatus: string; reportId: number; tripId: number; tripCode: string; routeName: string; vehicle: string; reporter: string; reporterRole: string; category: string; priority: string; location: string; description: string; status: string; createdAt: string; resolution: string | null; resolvedBy: string | null; updatedAt: string | null }
 export type CrewSection = 'trip' | 'passengers' | 'reports';
 export type CrewEntry = CrewSection | 'scan' | 'not-boarded';
 export const operationLabels: Record<string,string> = { READY: 'Chưa khởi hành', IN_PROGRESS: 'Đang thực hiện', COMPLETED: 'Đã hoàn thành' };

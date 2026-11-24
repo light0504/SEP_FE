@@ -1,0 +1,6 @@
+.cancellation-alert { position: fixed; right: 24px; bottom: 24px; z-index: 35; width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border: 1px solid #e8a94d; border-radius: 16px; background: #fff; color: #19324a; box-shadow: 0 8px 32px #19324a26; }
+.cancellation-alert-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cancellation-alert-heading button { border: 0; background: none; font-size: 24px; cursor: pointer; min-width: 36px; min-height: 36px; }
+.cancellation-alert p { margin: 10px 0 16px; overflow-wrap: anywhere; }
+.report-cancellation-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 600px) { .cancellation-alert { right: 16px; bottom: 16px; } }

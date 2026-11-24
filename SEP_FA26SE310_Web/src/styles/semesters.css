@@ -1,0 +1,11 @@
+.semester-filter{display:flex;align-items:center;gap:12px;margin:0 0 20px}
+.semester-filter label{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600}
+.semester-filter select{min-width:180px;font:inherit;background:#fff;border:1px solid #cfdad4;border-radius:8px;padding:10px 12px;color:#244435}
+.semester-table{padding:12px 20px}.semester-table table{font-size:13px;width:100%;border-collapse:collapse}
+.semester-table th,.semester-table td{font-size:13px;padding:16px 12px;text-align:left;border-bottom:1px solid #e4ebe7;white-space:normal}
+.semester-table small{display:block;font-size:12px;color:#6d7c73;margin-top:6px}
+.semester-inline{font-size:13px;color:#607367;margin:0 0 20px}
+.semester-reason{display:flex;flex-direction:column;gap:8px;font-size:13px;margin:18px 0}
+.semester-reason textarea{font:inherit;border:1px solid #cfdbd2;border-radius:8px;padding:12px}
+.cancel-trip-button{color:#a23c32!important;margin-left:8px}
+@media(max-width:600px){.semester-filter label{width:100%}.semester-filter select{flex:1;min-width:0}.semester-table{padding:8px}.semester-table table{min-width:760px}}

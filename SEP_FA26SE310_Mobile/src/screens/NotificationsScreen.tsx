@@ -1,53 +1,54 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
+import { SemesterFilter } from '../components/SemesterFilter';
+import { ScheduleButton, scheduleStyles as styles, useSchedulePalette } from '../components/ScheduleControls';
 import { useAppContext } from '../context/AppContext';
-import { colors } from '../theme/colors';
-import { darkPalette } from '../theme/darkPalette';
-import { formatCalendarDate } from '../utils/calendarDate';
+import type { PassengerNotice } from '../types/notifications';
+import { formatBookingTimestamp } from '../utils/bookingPresentation';
 
-interface Props { onBack: () => void }
+export function NotificationsScreen({ onBack }: { onBack: () => void }) {
+  const { apiGet, authSession, markNotificationsRead } = useAppContext();
+  const palette = useSchedulePalette();
+  const [rows, setRows] = useState<PassengerNotice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!authSession) { setRows([]); setLoading(false); return; }
+    const controller = new AbortController();
+    let pending = false;
+    setLoading(true); setRows([]); setError('');
+    async function load() {
+      if (pending || controller.signal.aborted) return;
+      pending = true;
+      try {
+        const items = await apiGet<PassengerNotice[]>('/student/notifications', controller.signal);
+        if (!controller.signal.aborted) {
+          setRows(items); setError('');
+          const unread = items.filter(item => !item.readAt);
+          if (unread.length) await markNotificationsRead(unread.map(item => ({ notificationId: item.notificationId, createdAt: item.createdAt })), controller.signal);
+        }
+      } catch (reason) {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải thông báo.');
+      } finally { pending = false; if (!controller.signal.aborted) setLoading(false); }
+    }
+    void load();
+    const timer = setInterval(() => { if (AppState.currentState === 'active') void load(); }, 5000);
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void load(); });
+    return () => { controller.abort(); clearInterval(timer); listener.remove(); };
+  }, [apiGet, !!authSession, markNotificationsRead, version]);
 
-export function NotificationsScreen({ onBack }: Props) {
-  const { trips, isDarkMode, authSession } = useAppContext();
-  const waitlistedTrips = authSession ? [] : trips.filter((trip) => trip.status === 'waitlist');
-
-  return (
-    <View style={[styles.screen, isDarkMode && { backgroundColor: darkPalette.background }]}>
-      <SubPageHeader title="Thông báo" onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {waitlistedTrips.length === 0 ? (
-          <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface, borderColor: darkPalette.border }]}>
-            <View style={styles.emptyIconBox}><Text style={styles.emptyIcon}>🔔</Text></View>
-            <Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Chưa có thông báo mới</Text>
-          </View>
-        ) : (
-          <>
-            <Text style={[styles.sectionTitle, isDarkMode && { color: darkPalette.muted }]}>DANH SÁCH CHỜ</Text>
-            {waitlistedTrips.map((trip) => (
-              <View key={trip.id} style={[styles.notificationCard, isDarkMode && { backgroundColor: darkPalette.surface, borderColor: darkPalette.border }]}>
-                <View style={styles.notificationIcon}><Text style={styles.waitIcon}>◷</Text></View>
-                <View style={styles.notificationCopy}>
-                  <Text style={[styles.notificationTitle, isDarkMode && { color: darkPalette.text }]}>Bạn đang trong danh sách chờ</Text>
-                  <Text style={[styles.notificationText, isDarkMode && { color: darkPalette.muted }]}>{trip.from} → {trip.to}</Text>
-                  <Text style={[styles.notificationMeta, isDarkMode && { color: darkPalette.muted }]}>{formatCalendarDate(trip.date)} · {trip.time}</Text>
-                </View>
-              </View>
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </View>
-  );
+  return <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    <SubPageHeader title="Thông báo" onBack={onBack} />
+    <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => setVersion(value => value + 1)} />}>
+      <SemesterFilter />
+      {loading ? <ActivityIndicator /> : error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={() => setVersion(value => value + 1)} /></>
+        : !rows.length ? <Text style={[styles.meta, { color: palette.muted }]}>Chưa có thông báo mới.</Text>
+        : rows.map(item => <View key={item.notificationId} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.meta, { color: palette.text }]}>{item.message}</Text>
+          <Text style={[styles.meta, { color: palette.muted }]}>{formatBookingTimestamp(item.createdAt)}</Text>
+        </View>)}
+    </ScrollView>
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F2F4F8' }, content: { flexGrow: 1, padding: 20 },
-  emptyState: { flex: 1, minHeight: 350, backgroundColor: colors.white, borderRadius: 22, justifyContent: 'center', alignItems: 'center', padding: 28, borderWidth: 1, borderColor: '#EBEEF1' },
-  emptyIconBox: { width: 82, height: 82, borderRadius: 24, backgroundColor: '#FFF1D9', alignItems: 'center', justifyContent: 'center', marginBottom: 18 }, emptyIcon: { fontSize: 34 },
-  emptyTitle: { color: '#263A4D', fontSize: 17, fontWeight: '800', textAlign: 'center' }, emptyText: { color: '#82909B', fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 8, maxWidth: 270 },
-  sectionTitle: { color: '#788692', fontSize: 11, letterSpacing: 1, fontWeight: '800', marginBottom: 12 },
-  notificationCard: { flexDirection: 'row', gap: 13, backgroundColor: colors.white, borderRadius: 18, borderWidth: 1, borderColor: '#EBEEF1', padding: 16, marginBottom: 11, alignItems: 'center' },
-  notificationIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EEE9FF', alignItems: 'center', justifyContent: 'center' }, waitIcon: { fontSize: 25, color: '#7955D9' },
-  notificationCopy: { flex: 1 }, notificationTitle: { color: '#293D50', fontSize: 13, fontWeight: '800' }, notificationText: { color: '#5C6B78', fontSize: 11, marginTop: 5 }, notificationMeta: { color: '#94A0A9', fontSize: 10, marginTop: 4 },
-});
