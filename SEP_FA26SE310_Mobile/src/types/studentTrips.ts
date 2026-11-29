@@ -5,6 +5,7 @@ export interface BookingAccess { group:'STAFF'|'STUDENT'|'REGULAR';opensAt:strin
 export interface StudentTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number;
+  slotLabel?:string|null;classStartsAt?:string|null;classEndsAt?:string|null;
   bookingAccess?: BookingAccess;
   availableSeats: number; status: string; stops: TripStop[];
 }

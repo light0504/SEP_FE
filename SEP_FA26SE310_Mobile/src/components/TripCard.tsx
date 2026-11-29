@@ -25,7 +25,7 @@ export function TripCard({ trip, action, actionLabel, actionDisabled = false,boo
       </View>
       {bookingNotice?<Text style={{color:isDarkMode?darkPalette.muted:colors.muted,fontSize:12,lineHeight:19,marginTop:12}}>{bookingNotice}</Text>:null}
       <View style={styles.footer}>
-        <Text style={[styles.bus, isDarkMode && { color: darkPalette.muted }]}>▰  {trip.bus} · Slot {trip.slot}</Text>
+        <Text style={[styles.bus, isDarkMode && { color: darkPalette.muted }]}>▰  {trip.bus} · {trip.slotLabel??'Slot '+trip.slot}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: actionDisabled }} disabled={actionDisabled} onPress={action} style={[styles.action, actionDisabled && { opacity: 0.5 }]}>
           <Text style={styles.actionText}>{actionLabel ?? (full ? 'Vào danh sách chờ' : 'Đặt chỗ')}  ›</Text>
         </TouchableOpacity>

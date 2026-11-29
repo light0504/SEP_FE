@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { AdminWrite } from '../services/apiClient'
 import type { ApiRoute, ApiTrip, StaffMember, Vehicle, TripCreatePreset } from '../types/transport'
 import { todayVN } from '../utils/calendar'
@@ -9,12 +9,14 @@ import { dateLabel } from '../utils/calendar'
 import BookingOpeningFields, { parseOpening, type OpeningDraft } from './BookingOpeningFields'
 import TripNotice from './TripNotice'
 import { useSemester } from '../context/SemesterContext'
+import { slotOptions, type TripTiming } from '../utils/academicCalendar'
+import '../styles/academicCalendar.css'
 
 export default function TripCreateForm({ routes, vehicles, staff, write, onBusy, onCreated, onClose, initialValues }: {
   initialValues?: TripCreatePreset;
   routes: ApiRoute[]; vehicles: Vehicle[]; staff: StaffMember[]; write: AdminWrite; onBusy: (value: boolean) => void; onCreated: (trips: ApiTrip[]) => void; onClose: () => void;
 }) {
-  const {semester}=useSemester()
+  const {semester,request}=useSemester()
   const initialDate=initialValues?.date ?? (semester && todayVN()<semester.startDate?semester.startDate:todayVN())
   const available = vehicles.filter(vehicle => vehicle.status === 'ACTIVE')
   const [routeId, setRouteId] = useState(initialValues ? String(initialValues.routeId) : routes[0] ? String(routes[0].routeId) : '')
@@ -25,8 +27,11 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const [dateMode, setDateMode] = useState<'dates' | 'recurring'>('dates')
   const [recurrence, setRecurrence] = useState(()=>({...initialRecurrence(),startDate:initialDate}))
   const recurrenceRequest = useRef<{ signature: string; key: string } | null>(null)
-  const [time, setTime] = useState('07:00')
   const [slot, setSlot] = useState(String(initialValues?.slot ?? 1))
+  const [timings,setTimings]=useState<TripTiming[]>([])
+  const [previewKey,setPreviewKey]=useState('')
+  const [previewError,setPreviewError]=useState('')
+  const [previewLoading,setPreviewLoading]=useState(false)
   const [opening,setOpening]=useState<OpeningDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -44,11 +49,35 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
     const selected = available.find(item => String(item.vehicleId) === id)
     if (selected) setDetails({ vehicle: selected.licensePlate, capacity: String(selected.capacity), driver: selected.driverName })
   }
-  const rawRepeat=recurrenceDates(recurrence,time)
-  const repeat={...rawRepeat,dates:rawRepeat.dates.filter(date=>!semester||(date>=semester.startDate&&date<=semester.endDate))}
+  const rawRepeat=recurrenceDates(recurrence)
+  const repeatDates=rawRepeat.dates.filter(date=>!semester||(date>=semester.startDate&&date<=semester.endDate))
+  const repeat={...rawRepeat,dates:repeatDates,error:rawRepeat.error||(!repeatDates.length?'Không có ngày chạy trong học kỳ.':'')}
+  const previewDates=dateMode==='dates'?dates:repeat.dates
+  const relevant=previewDates.length?previewDates:[initialDate]
+  const commonCount=Math.min(...relevant.map(date=>slotOptions(semester,date).length))
+  const firstOptions=slotOptions(semester,relevant[0])
+  const mixed=relevant.some(date=>slotOptions(semester,date)[0]?.label!==firstOptions[0]?.label)
+  const options=firstOptions.slice(0,commonCount).map(s=>({...s,label:mixed?'Khung xe '+s.slot:s.label}))
+  const signature=JSON.stringify({semesterId:semester?.semesterId,routeId,slot,dates:[...previewDates].sort()})
+  const previewReady=previewKey===signature&&timings.length>0&&!previewError&&!previewLoading
+  useEffect(()=>{if(slot&&!options.some(s=>String(s.slot)===slot))setSlot('')},[slot,commonCount])
+  useEffect(()=>{
+    setPreviewError('');setTimings([]);setPreviewKey('')
+    const values=JSON.parse(signature) as {semesterId?:number;routeId:string;slot:string;dates:string[]}
+    if(!values.semesterId||!values.routeId||!values.slot||!values.dates.length){setPreviewLoading(false);return}
+    const controller=new AbortController();setPreviewLoading(true)
+    const query=new URLSearchParams({semesterId:String(values.semesterId),routeId:values.routeId,slot:values.slot,dates:values.dates.join(',')})
+    request<TripTiming[]>('/admin/trips/preview?'+query,controller.signal).then(rows=>{
+      if(controller.signal.aborted)return
+      const future=rows.filter(row=>Date.parse(row.departureAt+'+07:00')>Date.now())
+      if(dateMode==='dates'&&future.length!==rows.length){setPreviewError('Giờ xuất phát đã qua. Chọn ngày khác.');return}
+      setTimings(future);setPreviewKey(signature)
+    }).catch(reason=>{if(!controller.signal.aborted)setPreviewError(reason instanceof Error?reason.message:'Không tính được giờ xe.')}).finally(()=>{if(!controller.signal.aborted)setPreviewLoading(false)})
+    return()=>controller.abort()
+  },[signature,request,dateMode])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving || (dateMode === 'dates' ? !dates.length : !!repeat.error)) return
+    if (saving || !previewReady || (dateMode === 'dates' ? !dates.length : !!repeat.error)) return
     if(!semester){setError('Chọn học kỳ.');return}
     const selectedDates=dateMode==='dates'?dates:[recurrence.startDate]
     if(selectedDates.some(date=>date<semester.startDate||date>semester.endDate)){setError('Ngày chạy phải trong '+semester.name+'.');return}
@@ -58,7 +87,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
     try {
       const driver = findPerson(details.driver, 'DRIVER', vehicle?.driverId)
       const payload = {
-        semesterId: semester.semesterId, bookingOpeningLead: lead, routeId: Number(routeId), vehicleId: vehicle?.vehicleId ?? null, time, slot: Number(slot),
+        semesterId: semester.semesterId, bookingOpeningLead: lead, routeId: Number(routeId), vehicleId: vehicle?.vehicleId ?? null, slot: Number(slot),
         vehicle: details.vehicle.trim(), capacity: Number(details.capacity),
         driver: driver?.fullName || details.driver.trim(), driverId: driver?.userId ?? null,
       }
@@ -74,7 +103,6 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
     finally { setSaving(false); onBusy(false) }
   }
   return <form onSubmit={submit}>
-    <p className="semester-inline">{semester?.name} · {semester?.startDate} – {semester?.endDate}</p>
     {initialValues && <section className="trip-wishlist-context" aria-label="Nhu cầu wishlist">
       <strong>{initialValues.wishlist.total} yêu cầu</strong>
       <ul>{initialValues.wishlist.legs.map((leg, index) => <li key={index}><span>{leg.boardingStop} → {leg.alightingStop}</span><span>{leg.requests} yêu cầu</span></li>)}</ul>
@@ -89,15 +117,17 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
       }} /></label><label>Số ghế<input type="number" required min={1} max={100} value={details.capacity} onChange={event => setDetails({ ...details, capacity: event.target.value })} /></label></div>
       <label>Tài xế<input required list={driversList} maxLength={420} autoComplete="off" value={details.driver} onChange={event => setDetails({ ...details, driver: event.target.value })} /></label>
       <datalist id={driversList}>{staff.filter(person => person.role === 'DRIVER').map(person => <option key={person.userId} value={staffLabel(person)} />)}</datalist>
-      <div className="form-row"><label>Giờ khởi hành<input type="time" required value={time} onChange={event => setTime(event.target.value)} /></label><label>Slot<select value={slot} onChange={event => setSlot(event.target.value)}>{[1, 2, 3, 4, 5, 6].map(item => <option key={item}>{item}</option>)}</select></label></div>
+      <label>Slot<select required value={slot} onChange={event => setSlot(event.target.value)}><option value="">Chọn slot</option>{options.map(item => <option key={item.slot} value={item.slot}>{item.label}</option>)}</select></label>
       <div className="trip-date-mode" role="group" aria-label="Cách chọn ngày chạy"><button type="button" aria-pressed={dateMode === 'dates'} onClick={() => setDateMode('dates')}>Ngày cụ thể</button><button type="button" aria-pressed={dateMode === 'recurring'} onClick={() => setDateMode('recurring')}>Lặp lại tùy chỉnh</button></div>
       {dateMode === 'dates' ? <><h3 className="field-heading">Ngày chạy · tối đa 90 ngày</h3><MultiDatePicker value={dates} onChange={setDates} minDate={semester?.startDate} maxDate={semester?.endDate} /></> : <>
         <TripRecurrenceEditor value={recurrence} onChange={setRecurrence} />
-        {repeat.error ? <p className="operation-error" role="alert">{repeat.error}</p> : <><p className="recurrence-preview">{repeat.dates.length} chuyến xem trước trong học kỳ</p><div className="recurrence-preview-dates">{repeat.dates.map(date => <span key={date}>{dateLabel(date)}</span>)}</div></>}
+        {repeat.error&&<p className="operation-error" role="alert">{repeat.error}</p>}
       </>}
+      {previewLoading?<p role="status">Đang tính giờ xe…</p>:timings.length>0&&<div className="table-scroll trip-timing-preview"><table><thead><tr><th>Ngày</th><th>Khung học</th><th>Xuất phát</th><th>Đến trường</th></tr></thead><tbody>{timings.map(row=><tr key={row.date}><td>{dateLabel(row.date)}</td><td>{row.slotLabel}</td><td>{row.departureAt.slice(11,16)}</td><td>{row.arrivalAt.slice(11,16)}</td></tr>)}</tbody></table></div>}
       <BookingOpeningFields value={opening} onChange={setOpening} disabled={saving} />
     </fieldset>
     {error && <TripNotice message={error} onClose={() => setError('')} />}
-    <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={onClose}>Hủy</button><button type="submit" className="primary-button" disabled={saving || (dateMode === 'dates' ? !dates.length : !!repeat.error)}>{saving ? 'Đang tạo…' : dateMode === 'recurring' ? 'Tạo lịch lặp' : 'Tạo ' + dates.length + ' chuyến'}</button></div>
+    {previewError&&<TripNotice message={previewError} onClose={()=>setPreviewError('')}/>}
+    <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={onClose}>Hủy</button><button type="submit" className="primary-button" disabled={saving || !previewReady || (dateMode === 'dates' ? !dates.length : !!repeat.error)}>{saving ? 'Đang tạo…' : dateMode === 'recurring' ? 'Tạo lịch lặp' : 'Tạo ' + dates.length + ' chuyến'}</button></div>
   </form>
 }

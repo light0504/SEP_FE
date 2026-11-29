@@ -4,6 +4,7 @@ export interface ApiRoute { routeId: number; routeCode: string; name: string; st
 export interface ApiTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number; booked: number;
+  slotLabel?:string|null;classStartsAt?:string|null;classEndsAt?:string|null;
   bookingOpening?: BookingOpening | null;
   bookingOpeningLead?: BookingOpeningLead | null;
   semesterId: number; cancellationNote: string | null; status: 'SCHEDULED' | 'PAUSED' | 'CANCELLED'; availableSeats: number; executionStatus?: 'READY' | 'IN_PROGRESS' | 'COMPLETED';

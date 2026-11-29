@@ -5,6 +5,8 @@ import { groupSlotWishlists } from '../../utils/slotWishlists'
 import { dateLabel, todayVN } from '../../utils/calendar'
 import { activeSlotWishlists } from '../../utils/slotWishlists'
 import Modal from '../Modal'
+import {useSemester} from '../../context/SemesterContext'
+import {slotOptions} from '../../utils/academicCalendar'
 import SlotWishlistDetails from '../SlotWishlistDetails'
 import SlotTripCard, { tripStatusLabel } from './SlotTripCard'
 import '../../styles/slotDetails.css'
@@ -14,6 +16,8 @@ export default function SlotDetailsModal({ date, slot, trips, demand, request, w
   busy: boolean; error: string; onClose: () => void; onToggle: (trip: ApiTrip) => void;
   onUpdated: (trip: ApiTrip) => void; onBusy: (busy: boolean) => void; onArrangeTrip: (preset: TripCreatePreset) => void
 }) {
+  const {semester}=useSemester()
+  const slotLabel=trips.length?(trips[0].slotLabel??'Slot '+slot):slotOptions(semester,date).find(s=>s.slot===slot)?.label??'Slot '+slot
   const id = useId()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
@@ -44,7 +48,7 @@ export default function SlotDetailsModal({ date, slot, trips, demand, request, w
     })) } })
   }
   const wishlistCount = loading || wishlistError ? demand?.wishlistCount : wishlists.length
-  return <Modal title={dateLabel(date) + ' · Slot ' + slot} size="wide" busy={busy} onClose={onClose}>
+  return <Modal title={dateLabel(date) + ' · ' + slotLabel} size="wide" busy={busy} onClose={onClose}>
     <div className="slot-details">
       {error && <p role="alert" className="operation-error">{error}</p>}
       <section className="slot-detail-section" aria-labelledby={id + '-overview'}>

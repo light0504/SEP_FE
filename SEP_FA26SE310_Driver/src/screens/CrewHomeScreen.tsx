@@ -38,7 +38,7 @@ export function CrewHomeScreen() {
           : !trips.length ? <Text style={[s.meta, { color: p.muted }]}>Chưa có chuyến được phân công.</Text>
           : trips.map(({ trip: t, operation: o }) => <TouchableOpacity key={t.tripId} accessibilityRole="button" onPress={() => setSelected(t.tripId)} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Text style={[s.title, { color: p.text }]}>{t.routeName}</Text>
-            <Text style={[s.meta, { color: p.muted }]}>{formatCalendarDate(t.date)} · {t.time} · Slot {t.slot}</Text>
+            <Text style={[s.meta, { color: p.muted }]}>{formatCalendarDate(t.date)} · {t.time} · {t.slotLabel??"Slot "+t.slot}</Text>
             <Text style={[s.meta, { color: p.text }]}>{t.vehicle} · {t.capacity} ghế</Text>
             <Text style={[s.meta, { color: p.muted }]}>{t.status === 'CANCELLED' ? 'Đã hủy' : t.status === 'PAUSED' ? 'Tạm dừng' : o.inTransit ? 'Đang di chuyển' : operationLabels[o.status]} ›</Text>
             {t.stops.map((stop, index) => ((index > 0 && stop.actualArrivalAt) || (index < t.stops.length - 1 && stop.actualDepartureAt)) ? <View key={stop.tripStopId}>

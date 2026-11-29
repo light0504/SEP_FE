@@ -7,6 +7,7 @@ import { addCalendarDays, formatCalendarDate, isBookableDate } from '../utils/ca
 import { ScheduleButton, ScheduleDate, ScheduleSelect, scheduleStyles as styles, useSchedulePalette } from './ScheduleControls';
 import { planStatus, type BookingPlan, type PlanInput, type PlanPreview } from '../types/scheduling';
 import { colors } from '../theme/colors';
+import {schoolSlots} from '../utils/academicCalendar';
 
 export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPlan) => void; onBusy: (busy: boolean) => void }) {
   const palette = useSchedulePalette(); const { apiPost,semesters,semesterId } = useAppContext(); const today = useTodayDate();
@@ -16,6 +17,10 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
   const first=semester&&semester.startDate>today?semester.startDate:today;
   const [startDate, setStartDate] = useState(first); const [endDate, setEndDate] = useState(semester?.endDate??addCalendarDays(first,29));
   const [weekdays, setWeekdays] = useState([1, 2, 3, 4, 5]); const [slot, setSlot] = useState('1');
+  const firstSlots=schoolSlots(semester,startDate),lastSlots=schoolSlots(semester,endDate);
+  const commonSlots=firstSlots.slice(0,Math.min(firstSlots.length,lastSlots.length));
+  const slotChoices=commonSlots.map(s=>({value:String(s.slot),label:firstSlots[0]?.label===lastSlots[0]?.label?s.label:'Khung xe '+s.slot}));
+  useEffect(()=>{if(slot&&!commonSlots.some(s=>String(s.slot)===slot))setSlot('')},[slot,commonSlots.length]);
   const [preview, setPreview] = useState<PlanPreview | null>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [wishlistMissingTrips, setWishlistMissingTrips] = useState(false);
   const busyRef = useRef(false); const requestKey = useRef<string | null>(null);
@@ -27,7 +32,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
   const originIndex = stops.findIndex(stop => String(stop.stopId) === origin);
   const destinationIndex = stops.findIndex(stop => String(stop.stopId) === destination);
   const rangeDays = (Date.parse(endDate + 'T00:00:00Z') - Date.parse(startDate + 'T00:00:00Z')) / 86400000 + 1;
-  const valid = !!routeId && originIndex >= 0 && destinationIndex > originIndex && weekdays.length > 0 && isBookableDate(startDate, today) && isBookableDate(endDate, startDate) && rangeDays <= 366 && !!semester && startDate>=semester.startDate && endDate<=semester.endDate && !routesLoading && !stopsLoading && !routesError && !stopsError;
+  const valid = !!routeId && !!slot && commonSlots.some(s=>String(s.slot)===slot) && originIndex >= 0 && destinationIndex > originIndex && weekdays.length > 0 && isBookableDate(startDate, today) && isBookableDate(endDate, startDate) && rangeDays <= 366 && !!semester && startDate>=semester.startDate && endDate<=semester.endDate && !routesLoading && !stopsLoading && !routesError && !stopsError;
   const input = (): PlanInput => ({ routeId: routeId!, boardingStopId: Number(origin), alightingStopId: Number(destination), startDate, endDate, weekdays: [...weekdays].sort((a, b) => a - b), slot: Number(slot) });
   async function run(commit: boolean) {
     if (!valid || busyRef.current) return;
@@ -59,7 +64,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
       const selected = weekdays.includes(day);
       return <TouchableOpacity key={day} accessibilityRole="checkbox" accessibilityLabel={day === 7 ? 'Chủ nhật' : 'Thứ ' + (day + 1)} accessibilityState={{ checked: selected, disabled: busy }} disabled={busy} onPress={() => setWeekdays(current => current.includes(day) ? current.filter(value => value !== day) : [...current, day])} style={[styles.chip, { borderColor: selected ? colors.green : palette.border, backgroundColor: selected ? colors.green : palette.surface }]}><Text style={{ color: selected ? colors.white : palette.text }}>{day === 7 ? 'CN' : 'T' + (day + 1)}</Text></TouchableOpacity>;
     })}</View>
-    <ScheduleSelect label="Slot *" value={slot} options={[1, 2, 3, 4, 5, 6].map(value => ({ value: String(value), label: 'Slot ' + value }))} disabled={busy} onChange={setSlot} />
+    <ScheduleSelect label="Slot *" value={slot} options={slotChoices} disabled={busy} onChange={setSlot} />
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     <ScheduleButton title={busy ? 'Đang xử lý…' : 'Xem trước'} disabled={!valid || busy} onPress={() => { void run(false); }} />
     {preview ? <View style={{ marginTop: 18, gap: 10 }}>

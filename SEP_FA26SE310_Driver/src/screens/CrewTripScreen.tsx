@@ -114,7 +114,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
         </> : <>
           <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Text style={[s.title, { color: p.text }]}>{d.trip.routeName}</Text>
-            <Text style={[s.meta, { color: p.muted }]}>{formatCalendarDate(d.trip.date)} · {d.trip.time} · Slot {d.trip.slot}</Text>
+            <Text style={[s.meta, { color: p.muted }]}>{formatCalendarDate(d.trip.date)} · {d.trip.time} · {d.trip.slotLabel??"Slot "+d.trip.slot}</Text>
             <Text selectable style={[s.meta, { color: p.muted }]}>{d.trip.tripCode}</Text>
             {d.trip.status === 'CANCELLED' ? <Text style={s.error}>{d.trip.cancellationNote}</Text> : null}
             <Text style={[s.meta, { color: p.text }]}>{d.trip.vehicle} · {d.trip.capacity} ghế</Text>

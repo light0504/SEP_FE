@@ -4,6 +4,7 @@ import type { AdminGet,AdminWrite } from '../services/apiClient'
 import { addDays, dateLabel, startOfWeek, todayVN, weekdays } from '../utils/calendar'
 import SlotDetailsModal from './slots/SlotDetailsModal'
 import { useSemester } from '../context/SemesterContext'
+import {slotOptions} from '../utils/academicCalendar'
 
 export default function WeeklyTripCalendar({ trips, week, setWeek, busy, error, onToggle, request,write,onUpdated,onBusy,onArrangeTrip }: {
   onArrangeTrip:(preset:TripCreatePreset)=>void; onBusy:(busy:boolean)=>void;write:AdminWrite;onUpdated:(trip:ApiTrip)=>void; request: AdminGet; trips: ApiTrip[]; week: string; setWeek: (week: string) => void; busy: boolean; error: string; onToggle: (trip: ApiTrip) => void;
@@ -23,6 +24,8 @@ export default function WeeklyTripCalendar({ trips, week, setWeek, busy, error, 
     return () => controller.abort()
   }, [request, week, trips, attempt])
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
+  const slots=[...new Set([...days.flatMap(day=>slotOptions(semester,day).map(s=>s.slot)),...trips.filter(t=>days.includes(t.date)).map(t=>t.slot),...demand.filter(d=>days.includes(d.date)&&d.wishlistCount>0).map(d=>d.slot)])].sort((a,b)=>a-b)
+  const label=(day:string,slot:number)=>slotOptions(semester,day).find(s=>s.slot===slot)?.label
   const matches = (date: string, slot: number, source = trips) => source.filter(trip => trip.date === date && trip.slot === slot).sort((a, b) => a.time.localeCompare(b.time))
   const summary = (date: string, slot: number) => !demandLoading && !demandError ? demand.find(row => row.date === date && row.slot === slot) : undefined
   return <section className="panel weekly-calendar">
@@ -33,9 +36,10 @@ export default function WeeklyTripCalendar({ trips, week, setWeek, busy, error, 
     {demandError ? <div className="demand-error"><p role="alert" className="operation-error">{demandError}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Tải lại số liệu</button></div> : null}
     <div className="table-scroll"><table className="week-table"><caption className="users-sr-only">Số chuyến, người đã đặt và wishlist theo ngày/slot trên toàn bộ tuyến</caption>
       <thead><tr><th scope="col">SLOT</th>{days.map((day, index) => <th key={day} scope="col" className={day === todayVN() ? 'current-day' : ''}>{weekdays[index]}<small>{dateLabel(day).slice(0, 5)}</small></th>)}</tr></thead>
-      <tbody>{[1, 2, 3, 4, 5, 6].map(slot => <tr key={slot}><th scope="row">Slot {slot}</th>{days.map(day => {
+      <tbody>{slots.map(slot => <tr key={slot}><th scope="row">{days.every(day=>label(day,slot)===label(days[0],slot))?label(days[0],slot)??'Slot '+slot:'Khung '+slot}</th>{days.map(day => {
         const items = matches(day, slot, trips), paused = items.filter(item => item.status === 'PAUSED').length
         const counts = summary(day, slot), hasData = items.length > 0 || !!counts?.wishlistCount
+        if(!label(day,slot)&&!hasData)return <td key={day}>—</td>
         return <td key={day} className={day === todayVN() ? 'current-day' : ''}><button className={'calendar-slot ' + (hasData ? 'has-trips' : '')} disabled={!hasData||!!semester&&(day<semester.startDate||day>semester.endDate)} aria-label={dateLabel(day) + ', slot ' + slot + ', ' + items.length + ' chuyến, ' + (counts?.passengerCount ?? 'chưa tải') + ' người đặt, ' + (counts?.wishlistCount ?? 'chưa tải') + ' wishlist'} onClick={() => setCell({ date: day, slot })}>
           <strong>{items.length} chuyến</strong><span>{counts?.passengerCount ?? '—'} người đặt</span>{!!counts?.wishlistCount && <span>{counts.wishlistCount} wishlist</span>}{paused ? <small>{paused} tạm dừng</small> : null}
         </button></td>

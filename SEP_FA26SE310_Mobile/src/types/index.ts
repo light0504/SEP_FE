@@ -11,6 +11,7 @@ export interface Trip {
   arrival: string;
   date: string;
   slot: number;
+  slotLabel?:string;
   bus: string;
   seats: number;
   totalSeats: number;

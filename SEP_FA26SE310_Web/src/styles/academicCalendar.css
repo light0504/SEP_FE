@@ -1,0 +1,9 @@
+.academic-settings .table-scroll table,
+.trip-timing-preview table { width:100%; min-width:0; table-layout:fixed; }
+.academic-settings .table-scroll th,
+.academic-settings .table-scroll td,
+.trip-timing-preview th,
+.trip-timing-preview td { padding:10px 8px; font-size:12px; white-space:normal; }
+.academic-settings section h3 { margin:18px 0 10px; font-size:14px; }
+.trip-timing-preview { max-height:240px; overflow:auto; }
+.trip-timing-preview thead { position:sticky; top:0; background:#f7f9f8; }
