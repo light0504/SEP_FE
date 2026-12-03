@@ -3,15 +3,16 @@ import { reportDuration, reportNumber, reportPercent } from '../../services/repo
 
 export default function ReportMetrics({ summary, stop = false }: { summary: ReportSummary; stop?: boolean }) {
   const cards = [
-    { label: 'Hành khách', value: reportNumber(summary.passengers), note: reportNumber(summary.boardings) + ' lượt lên xe' },
-    { label: 'Xe hoạt động', value: reportNumber(summary.vehicles), note: 'Trong kỳ đã chọn' },
-    { label: stop ? 'Lượt xe ghé đón' : 'Chuyến hoàn thành', value: reportNumber(summary.completed), note: reportNumber(summary.cancelled) + ' chuyến hủy' },
+    { label: 'Hành khách', value: reportNumber(summary.passengers) },
+    { label: 'Lượt lên xe', value: reportNumber(summary.boardings) },
+    { label: 'Xe hoạt động', value: reportNumber(summary.vehicles) },
+    { label: stop ? 'Lượt xe ghé đón' : 'Chuyến hoàn thành', value: reportNumber(summary.completed) },
     ...(!stop ? [
-      { label: 'Quãng đường', value: reportNumber(summary.distanceKm, 1), note: 'km thực tế' },
-      { label: 'Thời gian lái xe', value: reportDuration(summary.drivingMinutes), note: 'Không gồm thời gian dừng' },
-      { label: 'Hiệu suất ghế', value: reportPercent(summary.utilization), note: 'Hành khách-km / ghế-km' },
-      { label: 'Tỉ lệ đúng giờ', value: reportPercent(summary.onTime), note: 'Đến trễ tối đa 5 phút' },
+      { label: 'Quãng đường (km)', value: reportNumber(summary.distanceKm, 1) },
+      { label: 'Thời gian lái xe', value: reportDuration(summary.drivingMinutes) },
+      { label: 'Hiệu suất ghế', value: reportPercent(summary.utilization) },
+      { label: 'Tỉ lệ đúng giờ', value: reportPercent(summary.onTime) },
     ] : []),
   ]
-  return <div className="or-metrics">{cards.map(card => <article key={card.label}><span>{card.label}</span><strong>{card.value}</strong><small>{card.note}</small></article>)}</div>
+  return <div className="or-metrics">{cards.map(card => <article key={card.label}><span>{card.label}</span><strong>{card.value}</strong></article>)}</div>
 }

@@ -1,0 +1,141 @@
+:root {
+  --text-primary: #172f29;
+  --text-secondary: #465b53;
+  --text-on-sidebar: #d8e9e1;
+  --font-size-body: 14px;
+  --font-size-secondary: 13px;
+  --font-weight-body: 500;
+  --font-weight-control: 600;
+  --font-weight-label: 700;
+  --font-weight-heading: 800;
+  --muted: var(--text-secondary);
+  color: var(--text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-body);
+}
+
+input,
+select,
+textarea,
+.app-shell :is(input, select, textarea) {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-control);
+}
+
+.app-shell :is(label, legend, dt) {
+  color: var(--text-secondary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-label);
+}
+
+.app-shell :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-heading);
+}
+
+.nav-item {
+  color: var(--text-on-sidebar);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-control);
+}
+
+.nav-item.selected {
+  color: #fff;
+  font-weight: var(--font-weight-label);
+}
+
+.app-shell :is(.primary-button, .secondary-button) {
+  font-size: var(--font-size-body);
+}
+
+.app-shell :is(input, textarea)::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.app-shell th,
+.app-shell .table-scroll th {
+  color: var(--text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-label);
+  letter-spacing: 0;
+}
+
+.app-shell td,
+.app-shell .table-scroll td {
+  color: var(--text-primary);
+  font-size: var(--font-size-body);
+}
+
+.app-shell td strong {
+  color: var(--text-primary);
+  font-size: var(--font-size-body);
+}
+
+.app-shell small,
+.app-shell :is(.metric-bottom, .route-meta, .stop, .trip-code, .table-footer, .report-audit, .report-preview, .slot-empty) {
+  color: var(--text-secondary);
+  font-size: var(--font-size-secondary);
+}
+
+.app-shell .metric-top {
+  color: var(--text-secondary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-control);
+}
+
+.app-shell .metric-value {
+  color: var(--text-primary);
+  font-size: 28px;
+}
+
+.app-shell .user-row strong {
+  font-size: 13px;
+}
+
+.app-shell .user-row small {
+  color: var(--text-on-sidebar);
+  font-size: 12px;
+}
+
+.app-shell .week-table th:first-child {
+  width: 100px;
+}
+
+.app-shell .week-table thead small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--font-size-secondary);
+  margin-top: 6px;
+  font-weight: var(--font-weight-control);
+}
+
+.app-shell .calendar-slot {
+  color: var(--text-secondary);
+  min-height: 90px;
+  padding: 10px 6px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.app-shell .calendar-slot strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: var(--font-weight-label);
+}
+
+.app-shell .calendar-slot > span {
+  color: var(--text-secondary);
+  font-size: var(--font-size-secondary);
+  font-weight: var(--font-weight-control);
+}
+
+.app-shell .calendar-slot small {
+  color: #805310;
+}
+
+.app-shell .month-grid .weekday {
+  color: var(--text-secondary);
+  font-size: var(--font-size-secondary);
+  font-weight: var(--font-weight-control);
+}

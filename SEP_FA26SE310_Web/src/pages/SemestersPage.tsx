@@ -25,7 +25,7 @@ export default function SemestersPage({write}:{write:AdminWrite}){
  }
  return <>
   {scheduleOpen&&<AcademicSettingsDialog request={request} write={write} onClose={()=>setScheduleOpen(false)}/>}
-  <div className="operation-toolbar"><button className="secondary-button" disabled={loading} onClick={reload}>Tải lại</button><button className="secondary-button" onClick={()=>setScheduleOpen(true)}>Cấu hình giờ xe</button><button className="primary-button" onClick={()=>open()}>Tạo học kỳ</button></div>
+  <div className="operation-toolbar"><button className="secondary-button" disabled={loading} onClick={reload}>Tải lại</button><button className="secondary-button" onClick={()=>setScheduleOpen(true)}>Thiết lập lịch</button><button className="primary-button" onClick={()=>open()}>Tạo học kỳ</button></div>
   {error&&<p role="alert" className="operation-error">{error}</p>}
   <section className="panel semester-table"><div className="table-scroll"><table><thead><tr><th>Học kỳ</th><th>Bắt đầu</th><th>Kết thúc</th><th/></tr></thead><tbody>{semesters.map(item=><tr key={item.semesterId}><td>{item.name}</td><td>{dateLabel(item.startDate)}</td><td>{dateLabel(item.endDate)}</td><td><button className="secondary-button" onClick={()=>open(item)}>Chỉnh sửa</button></td></tr>)}</tbody></table></div>{!loading&&!semesters.length&&<p className="users-message">Chưa có học kỳ.</p>}</section>
   {editing!==null&&<Modal title={editing==='new'?'Tạo học kỳ':'Chỉnh sửa học kỳ'} busy={busy} onClose={()=>setEditing(null)}><form onSubmit={save}><fieldset disabled={busy} className="operation-fields">

@@ -1,1 +1,1 @@
-export interface Semester { semesterId:number;name:string;term:'SPRING'|'SUMMER'|'FALL';year:number;startDate:string;endDate:string }
+export interface Semester { semesterId:number;name:string;term:'SPRING'|'SUMMER'|'FALL';year:number;startDate:string;endDate:string;calendarPeriods?:{phase:'FIRST_12_WEEKS'|'PAIRED_SLOTS';startDate:string;endDate:string}[] }

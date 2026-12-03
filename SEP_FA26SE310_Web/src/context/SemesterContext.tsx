@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AdminGet } from '../services/apiClient'
 import { todayVN } from '../utils/calendar'
-export interface Semester { semesterId: number; term: 'SPRING' | 'SUMMER' | 'FALL'; year: number; name: string; startDate: string; endDate: string }
+export interface CalendarPeriod { phase:'FIRST_12_WEEKS'|'PAIRED_SLOTS';startDate:string;endDate:string }
+export interface Semester { semesterId: number; term: 'SPRING' | 'SUMMER' | 'FALL'; year: number; name: string; startDate: string; endDate: string; calendarPeriods?:CalendarPeriod[] }
 interface Value { semesters: Semester[]; semester: Semester | null; selectedId: string; select: (id: string) => void; reload: () => void; request: AdminGet; loading: boolean; error: string }
 const Context = createContext<Value | null>(null)
 export function SemesterProvider({ request, children }: { request: AdminGet; children: ReactNode }) {

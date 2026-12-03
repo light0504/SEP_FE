@@ -10,7 +10,7 @@ import '../styles/operations.css'
 import { useSemester } from '../context/SemesterContext'
 
 type FormKind = 'stop' | 'route' | 'trip' | null
-type RoutePoint = { stopId: string; offsetMinutes: number }
+type RoutePoint = { stopId: string }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Không thể xử lý yêu cầu.'
 
 export default function OperationsPage({ page, request, write }: { page: Exclude<Page, 'users' | 'vehicles' | 'incident-reports' | 'statistics' | 'semesters'>; request: AdminGet; write: AdminWrite }) {
@@ -31,7 +31,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
   const [notice, setNotice] = useState('')
   const [newStop, setNewStop] = useState({ stopCode: '', name: '', address: '' })
   const [newRoute, setNewRoute] = useState({ routeCode: '', name: '' })
-  const [points, setPoints] = useState<RoutePoint[]>([{ stopId: '', offsetMinutes: 0 }, { stopId: '', offsetMinutes: 60 }])
+  const [points, setPoints] = useState<RoutePoint[]>([{ stopId: '' }, { stopId: '' }])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -50,7 +50,8 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
   useEffect(() => {
     const updated = () => setAttempt(value => value + 1)
     window.addEventListener('fbus:cancellation-reviewed', updated)
-    return () => window.removeEventListener('fbus:cancellation-reviewed', updated)
+    window.addEventListener('fbus:schedule-updated', updated)
+    return () => { window.removeEventListener('fbus:cancellation-reviewed', updated); window.removeEventListener('fbus:schedule-updated', updated) }
   }, [])
 
   const open = (kind: FormKind) => {
@@ -71,8 +72,8 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
         await write('POST', '/admin/stops', newStop)
         setNewStop({ stopCode: '', name: '', address: '' }); setNotice('Đã tạo điểm dừng')
       } else if (form === 'route') {
-        await write('POST', '/admin/routes', { ...newRoute, stops: points.map(point => ({ stopId: Number(point.stopId), offsetMinutes: point.offsetMinutes })) })
-        setNewRoute({ routeCode: '', name: '' }); setPoints([{ stopId: '', offsetMinutes: 0 }, { stopId: '', offsetMinutes: 60 }]); setNotice('Đã tạo tuyến')
+        await write('POST', '/admin/routes', { ...newRoute, stops: points.map(point => ({ stopId: Number(point.stopId) })) })
+        setNewRoute({ routeCode: '', name: '' }); setPoints([{ stopId: '' }, { stopId: '' }]); setNotice('Đã tạo tuyến')
       }
       setForm(null); setAttempt(value => value + 1)
     } catch (reason) { setFormError(message(reason)) }
@@ -111,7 +112,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
       {page === 'routes' ? <>
         <section className="route-grid">{routes.map(route => <article className="panel route-card" key={route.routeId}>
           <span className="route-code">{route.routeCode}</span><h2>{route.name}</h2>
-          <div className="stop-list">{route.stops.map((stop, index) => <div className="stop" key={stop.stopId}><span className={`stop-dot ${index === 0 ? 'start' : index === route.stops.length - 1 ? 'end' : ''}`} /><span>{stop.name}<small> · +{stop.offsetMinutes} phút</small></span></div>)}</div>
+          <div className="stop-list">{route.stops.map((stop, index) => <div className="stop" key={stop.stopId}><span className={`stop-dot ${index === 0 ? 'start' : index === route.stops.length - 1 ? 'end' : ''}`} /><span>{stop.name}</span></div>)}</div>
         </article>)}</section>
         {!routes.length ? <section className="panel users-message">Chưa có tuyến xe.</section> : null}
         <section className="panel stop-directory"><h2>Điểm dừng</h2>{stops.length ? stops.map(stop => <div key={stop.stopId}><strong>{stop.name}</strong><small>{stop.stopCode} · {stop.address}</small></div>) : <p>Chưa có điểm dừng.</p>}</section>
@@ -130,10 +131,9 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
             <label>Tên tuyến<input required maxLength={150} value={newRoute.name} onChange={event => setNewRoute({ ...newRoute, name: event.target.value })} /></label>
             {points.map((point, index) => <div className="route-point" key={index}>
               <label>Điểm {index + 1}<select required value={point.stopId} onChange={event => changePoint(index, { stopId: event.target.value })}><option value="">Chọn điểm dừng</option>{stops.filter(stop => String(stop.stopId) === point.stopId || !points.some(p => p.stopId === String(stop.stopId))).map(stop => <option key={stop.stopId} value={stop.stopId}>{stop.name}</option>)}</select></label>
-              <label>Phút từ điểm đầu<input type="number" required min={index === 0 ? 0 : points[index - 1].offsetMinutes + 1} max={1440} readOnly={index === 0} value={point.offsetMinutes} onChange={event => changePoint(index, { offsetMinutes: Number(event.target.value) })} /></label>
-              <div className="point-actions"><button type="button" aria-label={`Đưa điểm ${index + 1} lên`} disabled={index === 0} onClick={() => movePoint(index, -1)}>↑</button><button type="button" aria-label={`Đưa điểm ${index + 1} xuống`} disabled={index === points.length - 1} onClick={() => movePoint(index, 1)}>↓</button><button type="button" aria-label={`Xóa điểm ${index + 1}`} disabled={points.length <= 2} onClick={() => setPoints(current => current.filter((_, i) => i !== index).map((p, i) => i === 0 ? { ...p, offsetMinutes: 0 } : p))}>×</button></div>
+              <div className="point-actions"><button type="button" aria-label={`Đưa điểm ${index + 1} lên`} disabled={index === 0} onClick={() => movePoint(index, -1)}>↑</button><button type="button" aria-label={`Đưa điểm ${index + 1} xuống`} disabled={index === points.length - 1} onClick={() => movePoint(index, 1)}>↓</button><button type="button" aria-label={`Xóa điểm ${index + 1}`} disabled={points.length <= 2} onClick={() => setPoints(current => current.filter((_, i) => i !== index))}>×</button></div>
             </div>)}
-            <button type="button" className="secondary-button" disabled={points.length >= 30 || points.length >= stops.length} onClick={() => setPoints(current => [...current, { stopId: '', offsetMinutes: current[current.length - 1].offsetMinutes + 30 }])}>Thêm điểm</button>
+            <button type="button" className="secondary-button" disabled={points.length >= 30 || points.length >= stops.length} onClick={() => setPoints(current => [...current, { stopId: '' }])}>Thêm điểm</button>
           </> : null}
         </fieldset>
         {formError ? <p role="alert" className="operation-error">{formError}</p> : null}
