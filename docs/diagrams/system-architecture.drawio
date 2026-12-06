@@ -1,0 +1,247 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="24.7.17" type="device" compressed="false">
+  <diagram id="system-overview" name="01 · System overview">
+    <mxGraphModel dx="1600" dy="1120" grid="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1120" background="#f5f5f5" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="Backgrounds" parent="0" />
+        <mxCell id="2" value="Connections" parent="0" />
+        <mxCell id="3" value="Components" parent="0" />
+        <mxCell id="4" value="Labels" parent="0" />
+        <mxCell id="clients" value="CLIENT LAYER" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#efeff0;strokeColor=#bfc0c0;dashed=1;dashPattern=5 4;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=24;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="152" width="400" height="712" as="geometry" />
+        </mxCell>
+        <mxCell id="api-layer" value="API LAYER" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#efeff0;strokeColor=#bfc0c0;dashed=1;dashPattern=5 4;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=24;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="560" y="152" width="360" height="408" as="geometry" />
+        </mxCell>
+        <mxCell id="service-layer" value="BACKEND SERVICE" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#efeff0;strokeColor=#bfc0c0;dashed=1;dashPattern=5 4;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=24;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="152" width="520" height="408" as="geometry" />
+        </mxCell>
+        <mxCell id="passenger-rest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#2e5aa8;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;entryX=0.000000000;entryY=0.500000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="passenger" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="496" y="300" />
+              <mxPoint x="496" y="364" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="driver-rest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#2e5aa8;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;entryX=0.333333333;entryY=1.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="driver" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="688" y="556" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin-rest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#2e5aa8;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;entryX=0.666666667;entryY=1.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="admin" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="496" y="760" />
+              <mxPoint x="496" y="576" />
+              <mxPoint x="792" y="576" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dispatch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;entryX=0.000000000;entryY=0.500000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="api" target="services">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="optical-qr" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=block;startFill=1;dashed=1;dashPattern=5 4;exitX=0.500000000;exitY=1.000000000;exitDx=0;exitDy=0;entryX=0.500000000;entryY=0.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="passenger" target="driver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="postgres-jdbc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=0.333333333;exitY=1.000000000;exitDx=0;exitDy=0;entryX=0.500000000;entryY=0.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="services" target="postgres">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1221.3333333333333" y="600" />
+              <mxPoint x="712" y="600" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="h2-jdbc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=1;dashPattern=5 4;exitX=0.666666667;exitY=1.000000000;exitDx=0;exitDy=0;entryX=0.500000000;entryY=0.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="services" target="h2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1378.6666666666667" y="624" />
+              <mxPoint x="1036" y="624" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="passenger" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;STUDENT · LECTURER&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Passenger mobile app&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Trips · seats · wishlist&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Lecturer plans · semester history&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;QR scan / display · notifications&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;Expo 58 · Metro :8082 (dev)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#e4e6e8;strokeColor=#5a6580;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="clients">
+          <mxGeometry x="32" y="56" width="336" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="driver" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;DRIVER&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Driver mobile app&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Stops · boarding · walk-in passengers&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;QR scan / display · incident reports&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Assigned trips · semester history&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;Expo 58 · Metro :8083 (dev)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#e4e6e8;strokeColor=#5a6580;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="clients">
+          <mxGeometry x="32" y="312" width="336" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;ADMIN&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Admin web app&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Routes · trips · fleet · users · reports&lt;/div&gt;&lt;div style=&quot;margin-top:8px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;React 19 · Vite :5173 (dev)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#e4e6e8;strokeColor=#5a6580;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="clients">
+          <mxGeometry x="32" y="544" width="336" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;HTTP / JSON · PORT :8081&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Spring MVC + Security&lt;/div&gt;&lt;div style=&quot;margin-top:24px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Controllers · API response envelope&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;JWT + active database session&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Role checks · CORS · validation&lt;/div&gt;&lt;div style=&quot;margin-top:36px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;/student · /lecturer · /staff&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;/admin · /session · /login&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Same Spring Boot process&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="api-layer">
+          <mxGeometry x="24" y="64" width="312" height="296" as="geometry" />
+        </mxCell>
+        <mxCell id="services" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;JAVA 21 · SPRING BOOT 3.5&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Application services&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Routes · trips · fleet · semesters&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Bookings · lecturer plans · priority windows&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Driver operations · rotating QR check-in&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Wishlist · history · incident reports · statistics&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Persisted notifications · events · scheduled jobs&lt;/div&gt;&lt;div style=&quot;margin-top:32px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;JdbcTemplate · transactions · Flyway&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#f1e7e4;strokeColor=#bf4520;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="service-layer">
+          <mxGeometry x="24" y="64" width="472" height="296" as="geometry" />
+        </mxCell>
+        <mxCell id="postgres" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;DOCKER COMPOSE&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;PostgreSQL 17&lt;/div&gt;&lt;div style=&quot;margin-top:24px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Shared relational data&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;database:5432&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;postgres-data volume&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Persistent storage&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ebebec;strokeColor=#4f5d75;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="560" y="664" width="304" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="h2" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;LOCAL DEFAULT · ALTERNATIVE&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;H2 database&lt;/div&gt;&lt;div style=&quot;margin-top:24px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Local file datasource&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;./data/fbus&lt;/div&gt;&lt;div style=&quot;margin-top:36px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;One datasource per API instance&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ebebec;strokeColor=#4f5d75;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="896" y="664" width="280" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;LOCAL HOST · DOCKER COMPOSE&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Backend runtime&lt;/div&gt;&lt;div style=&quot;margin-top:24px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;API container · Java 21 JRE&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Database container · PostgreSQL 17&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;API :8081 → :8081&lt;/div&gt;&lt;div style=&quot;margin-top:12px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Maven build → app.jar&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="1232" y="664" width="328" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="simulation" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;INDEPENDENT RESEARCH APPLICATION · :8095&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;SeatChain Simulation&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Browser UI → Python HTTP server → OR-Tools CP-SAT · priority scoring · in-memory jobs&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#f1f1f1;strokeColor=#4f5d75;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=1;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="40" y="904" width="1520" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="text-0" value="SeatChain · System architecture" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#2d3142;fontFamily=Instrument Serif;fontSize=40;fontStyle=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="40" y="40" width="1480" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="text-1" value="SOURCE SNAPSHOT · 06 DEC 2026 · API + SERVICES = ONE SPRING BOOT PROCESS" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#5a6580;fontFamily=Geist Mono;fontSize=12;fontStyle=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="40" y="108" width="1480" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="text-2" value="DATABASE" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="560" y="630" width="960" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="text-3" value="DEPLOYMENT" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="1232" y="630" width="400" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="text-4" value="Separate process" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#2d3142;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="1136" y="926" width="400" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="text-5" value="No connection to the main API / DB" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#4f5d75;fontFamily=Geist;fontSize=12;fontStyle=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="1136" y="960" width="400" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch-label" value="IN-PROCESS" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="924" y="336" width="112" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="optical-qr-label" value="QR · 30S" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="248" y="416" width="120" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="postgres-jdbc-label" value="JDBC" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="720" y="622" width="88" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="h2-jdbc-label" value="JDBC" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="1044" y="634" width="88" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-rule" value="" style="fillColor=#bfc0c0;strokeColor=none;" vertex="1" parent="4">
+          <mxGeometry x="40" y="1056" width="1520" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-0" style="endArrow=block;strokeColor=#2e5aa8;strokeWidth=1.2;dashed=0;dashPattern=5 4;" edge="1" parent="4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="40" y="1084" as="sourcePoint" />
+            <mxPoint x="72" y="1084" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-text-0" value="HTTP / JSON · Bearer JWT" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="88" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-1" style="endArrow=block;strokeColor=#4f5d75;strokeWidth=1.2;dashed=0;dashPattern=5 4;" edge="1" parent="4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="488" y="1084" as="sourcePoint" />
+            <mxPoint x="520" y="1084" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-text-1" value="SQL / in-process call" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="536" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-2" style="endArrow=block;strokeColor=#4f5d75;strokeWidth=1.2;dashed=1;dashPattern=5 4;" edge="1" parent="4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="936" y="1084" as="sourcePoint" />
+            <mxPoint x="968" y="1084" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-text-2" value="QR handoff / alternative datasource" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="984" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="backend-modules" name="02 · Backend modules">
+    <mxGraphModel dx="1600" dy="1120" grid="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1120" background="#f5f5f5" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" value="Backgrounds" parent="0" />
+        <mxCell id="2" value="Connections" parent="0" />
+        <mxCell id="3" value="Components" parent="0" />
+        <mxCell id="4" value="Labels" parent="0" />
+        <mxCell id="modules" value="APPLICATION MODULES · SAME PROCESS" style="rounded=1;absoluteArcSize=1;arcSize=16;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#efeff0;strokeColor=#bfc0c0;dashed=1;dashPattern=5 4;fontColor=#5a6580;fontFamily=Geist;fontSize=14;fontStyle=1;align=left;verticalAlign=top;spacingLeft=24;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="368" width="1520" height="416" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=0.500000000;exitY=1.000000000;exitDx=0;exitDy=0;entryX=0.500000000;entryY=0.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="entry" target="modules">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="persistence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=0.500000000;exitY=1.000000000;exitDx=0;exitDy=0;entryX=0.500000000;entryY=0.000000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="modules" target="sql">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="800" y="816" />
+              <mxPoint x="504" y="816" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="database-access" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jettySize=0;orthogonalLoop=1;html=1;strokeColor=#4f5d75;strokeWidth=1.2;endArrow=block;endFill=1;startArrow=none;startFill=1;dashed=0;dashPattern=5 4;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;entryX=0.000000000;entryY=0.500000000;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="2" source="sql" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="entry" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;REST ENTRY POINTS · /api&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Spring MVC controllers + Spring Security&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;JWT validation · active DB session · role checks · CORS · request validation&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#f1e7e4;strokeColor=#bf4520;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="40" y="176" width="1520" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="identity" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;auth · access&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Identity &amp;amp; email access&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Login · refresh · logout · user management&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Email allowlist · Excel import / template (POI)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="40" y="48" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="resources" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;transport · fleet · semester&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Resources &amp;amp; academic calendar&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;academic · recurrence&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Routes · trips · vehicles · slots · recurrence job (1h)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="536" y="48" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="reservations" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;booking · planning · priority&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Reservations &amp;amp; lecturer plans&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Seat intervals · booking windows · long-term plans&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Rotating passenger QR + driver boarding QR (30s)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="1032" y="48" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="operations" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;crew&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Driver operations &amp;amp; incidents&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Stop progress · attendance · walk-in · seat release&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Incident reports · cancellation review&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="40" y="232" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="wishlist" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;wishlist&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Wishlist allocation&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;TripCreated after commit · retry job (30s)&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;FIFO requests · available seat interval · notification&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="536" y="232" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="reporting" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;statistics · history · notification&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Statistics, history &amp;amp; notifications&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Database queries · actual stop times · semester use&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Stored read state · client polling (5s)&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="modules">
+          <mxGeometry x="1032" y="232" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="sql" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;PERSISTENCE ACCESS · IN THE SAME APPLICATION&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;Repositories and service-level SQL&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#4f5d75;white-space:nowrap&quot;&gt;JdbcTemplate · @Transactional · row locks / interval checks · idempotency&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Flyway applies versioned SQL / Java migrations&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ffffff;strokeColor=#2d3142;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="40" y="872" width="928" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist Mono&amp;#x27;, Consolas, monospace;font-size:12px;font-weight:400;color:#5a6580;white-space:nowrap&quot;&gt;ONE CONFIGURED DATASOURCE&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:16px;line-height:16px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:16px;font-weight:600;color:#2d3142;white-space:nowrap&quot;&gt;PostgreSQL or H2&lt;/div&gt;&lt;div style=&quot;margin-top:20px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;Users · sessions · resources · trips · bookings&lt;/div&gt;&lt;div style=&quot;margin-top:16px;height:12px;line-height:12px;font-family:&amp;#x27;Geist&amp;#x27;, Arial, sans-serif;font-size:12px;font-weight:400;color:#2d3142;white-space:nowrap&quot;&gt;QR generations · events · plans · wishlist · messages&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;overflow=hidden;fillColor=#ebebec;strokeColor=#4f5d75;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=24;spacingTop=0;fontFamily=Geist;fontSize=12;fontColor=#2d3142;dashed=0;dashPattern=5 4;" vertex="1" parent="3">
+          <mxGeometry x="1112" y="872" width="448" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="text-0" value="SeatChain · Backend modules" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#2d3142;fontFamily=Instrument Serif;fontSize=40;fontStyle=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="40" y="40" width="1480" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="text-1" value="IMPLEMENTATION VIEW · PACKAGE GROUPS WITHIN ONE SPRING BOOT PROCESS" style="text=;html=1;strokeColor=none;fillColor=none;fontColor=#5a6580;fontFamily=Geist Mono;fontSize=12;fontStyle=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;overflow=visible;" vertex="1" parent="4">
+          <mxGeometry x="40" y="108" width="1480" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch-label" value="DISPATCH" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="824" y="320" width="112" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="database-access-label" value="JDBC" style="text=;html=1;strokeColor=none;fillColor=#f5f5f5;fontColor=#4f5d75;fontFamily=Geist Mono;fontSize=12;align=left;verticalAlign=middle;spacingLeft=8;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="1000" y="916" width="80" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-rule" value="" style="fillColor=#bfc0c0;strokeColor=none;" vertex="1" parent="4">
+          <mxGeometry x="40" y="1056" width="1520" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-0" style="endArrow=block;strokeColor=#4f5d75;strokeWidth=1.2;dashed=0;dashPattern=5 4;" edge="1" parent="4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="40" y="1084" as="sourcePoint" />
+            <mxPoint x="72" y="1084" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-text-0" value="Internal call / JDBC" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="88" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-1" value="" style="fillColor=#f5f5f5;strokeColor=#bfc0c0;dashed=1;" vertex="1" parent="4">
+          <mxGeometry x="488" y="1076" width="32" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-text-1" value="Package grouping · same process" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="536" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-swatch-2" value="" style="fillColor=#f5f5f5;strokeColor=#bf4520;dashed=0;" vertex="1" parent="4">
+          <mxGeometry x="936" y="1076" width="32" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-text-2" value="Secured API entry point" style="text=;html=1;fillColor=none;strokeColor=none;fontFamily=Geist;fontSize=12;fontColor=#4f5d75;align=left;spacing=0;" vertex="1" parent="4">
+          <mxGeometry x="984" y="1076" width="440" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

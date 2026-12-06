@@ -129,7 +129,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
       <ul>{initialValues.wishlist.legs.map((leg, index) => <li key={index}><span>{leg.boardingStop} → {leg.alightingStop}</span><span>{leg.requests} yêu cầu</span></li>)}</ul>
     </section>}
     <fieldset disabled={saving} className="operation-fields">
-      <label>Tuyến xe<select required value={routeId} onChange={event => setRouteId(event.target.value)}><option value="">Chọn tuyến</option>{routes.map(route => <option key={route.routeId} value={route.routeId}>{route.name}</option>)}</select></label>
+      <label>Tuyến xe<select required value={routeId} onChange={event => setRouteId(event.target.value)}><option value="">Chọn tuyến</option>{routes.map(route => <option key={route.routeId} value={route.routeId}>{route.name}{route.status&&route.status!=='ACTIVE'?' · '+(route.status==='PAUSED'?'Tạm dừng':'Xóa')+(route.effectiveFrom?' từ '+dateLabel(route.effectiveFrom):''):''}</option>)}</select></label>
       <label>Xe có sẵn<select value={vehicleId} onChange={event => selectVehicle(event.target.value)}><option value="">Nhập thủ công</option>{available.map(item => <option key={item.vehicleId} value={item.vehicleId}>{item.licensePlate} · {item.capacity} ghế</option>)}</select></label>
       <div className="form-row"><label>Biển số<input required maxLength={30} value={details.vehicle} onChange={event => {
         const plate = event.target.value

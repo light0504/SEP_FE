@@ -8,7 +8,7 @@ import type { StudentBooking } from '../types/studentBookings';
 import { qrDeadline, qrSeconds, type BookingQr } from '../types/bookingQr';
 import { bookingStatusLabel, formatBookingTimestamp } from '../utils/bookingPresentation';
 
-export function BookingQrScreen({booking,onBack}:{booking:StudentBooking;onBack:()=>void}) {
+export function BookingQrScreen({booking,onBack,onScanDriver}:{booking:StudentBooking;onBack:()=>void;onScanDriver?:()=>void}) {
  usePreventScreenCapture('booking-check-in-qr');
  const p=useSchedulePalette();const {profile,apiGet,apiPost}=useAppContext();const {width}=useWindowDimensions();
  const [current,setCurrent]=useState(booking);const [ticket,setTicket]=useState<BookingQr|null>(null);
@@ -44,6 +44,7 @@ export function BookingQrScreen({booking,onBack}:{booking:StudentBooking;onBack:
   <View style={[s.row,{padding:16,backgroundColor:p.surface}]}><TouchableOpacity accessibilityRole="button" onPress={onBack} style={{padding:8}}><Text style={{color:p.text}}>‹ Chỗ của tôi</Text></TouchableOpacity><Text style={[s.title,{color:p.text}]}>QR lên xe</Text></View>
   <ScrollView contentContainerStyle={[s.content,{alignItems:'center'}]}>
    <Text style={[s.title,{color:p.text}]}>{profile.name}</Text><Text style={[s.meta,{color:p.muted}]}>{booking.tripCode}</Text><Text style={[s.title,{color:p.text}]}>Ghế {booking.seatCode}</Text><Text style={[s.meta,{color:p.muted}]}>{booking.boardingStop} → {booking.alightingStop}</Text>
+   {reserved&&onScanDriver?<View style={{alignSelf:'stretch'}}><ScheduleButton title="Quét QR tài xế" secondary onPress={onScanDriver}/></View>:null}
    {statusError&&reserved?<Text accessibilityRole="alert" style={s.error}>{statusError}</Text>:null}
    {!reserved?<View style={[s.card,{alignSelf:'stretch',backgroundColor:p.surface,borderColor:p.border}]}><Text accessibilityRole="alert" style={[s.title,{color:p.text}]}>{current.cancellationReason==='NO_SHOW'?'Vắng mặt':current.alightedAt?'Đã xuống xe':bookingStatusLabel(current.status)}</Text>{current.checkedInAt?<Text style={[s.meta,{color:p.muted}]}>{formatBookingTimestamp(current.checkedInAt)}</Text>:null}<ScheduleButton title="Đóng" onPress={onBack}/></View>
    :!active?<Text style={[s.meta,{color:p.muted}]}>Mở ứng dụng để hiển thị QR.</Text>

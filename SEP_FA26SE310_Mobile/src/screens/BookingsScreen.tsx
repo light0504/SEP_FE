@@ -8,6 +8,7 @@ import { TripCard } from '../components/TripCard';
 import { BookingCard } from '../components/BookingCard';
 import { LIST_PAGE_SIZE, ListPagination } from '../components/ListPagination';
 import { BookingQrScreen } from './BookingQrScreen';
+import { BookingDriverScannerScreen } from './BookingDriverScannerScreen';
 import type { StudentBooking } from '../types/studentBookings';
 import { useMyBookings } from '../hooks/useMyBookings';
 import { useAppContext } from '../context/AppContext';
@@ -27,7 +28,7 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
   const [page, setPage] = useState(0);
   const { bookings: allBookings, loading, error, reload } = useMyBookings();
   const [history,setHistory]=useState(false);
-  const bookings=allBookings.filter(item=>item.status==='RESERVED'&&!!item.departureAt&&Date.parse(item.departureAt+'+07:00')>Date.now()||item.status==='CHECKED_IN'&&!item.alightedAt&&item.executionStatus!=='COMPLETED');
+  const bookings=allBookings.filter(item=>item.status==='RESERVED'&&(!!item.departureAt&&Date.parse(item.departureAt+'+07:00')>Date.now()||item.executionStatus==='IN_PROGRESS')||item.status==='CHECKED_IN'&&!item.alightedAt&&item.executionStatus!=='COMPLETED');
   const totalPages = Math.ceil(bookings.length / LIST_PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(0, totalPages - 1));
   const visibleBookings = bookings.slice(currentPage * LIST_PAGE_SIZE, (currentPage + 1) * LIST_PAGE_SIZE);
@@ -35,6 +36,7 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
   useEffect(() => { if (!loading && !error) setPage(currentPage); }, [loading, error, currentPage]);
   const changePage = (next: number) => { setPage(next); scrollRef.current?.scrollTo({ y: 0, animated: true }); };
   const [qrBooking,setQrBooking]=useState<StudentBooking|null>(null);
+  const [scanningDriver,setScanningDriver]=useState(false);
   const [cancelling, setCancelling] = useState(false);
   const cancellingRef = useRef(false);
   const confirmCancel = (id: number) => Alert.alert('Hủy đặt chỗ?', 'Ghế sẽ được trả lại.', [
@@ -50,7 +52,8 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
 
 
   if(history)return <PassengerHistoryScreen onBack={()=>{setHistory(false);reload();}}/>;
-  if(qrBooking) return <BookingQrScreen booking={qrBooking} onBack={()=>{setQrBooking(null);reload();}}/>;
+  if(qrBooking&&scanningDriver)return <BookingDriverScannerScreen booking={qrBooking} onBack={()=>setScanningDriver(false)} onDone={()=>{setScanningDriver(false);setQrBooking(null);reload();}}/>;
+  if(qrBooking) return <BookingQrScreen booking={qrBooking} onScanDriver={()=>setScanningDriver(true)} onBack={()=>{setScanningDriver(false);setQrBooking(null);reload();}}/>;
 
   return <ScrollView ref={scrollRef} style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.green} colors={[colors.green]} />}>
@@ -69,7 +72,7 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
     </View> : bookings.length === 0 ? <View style={[styles.empty, isDarkMode && { backgroundColor: darkPalette.surface }]}>
       <Text style={styles.emptyIcon}>⌁</Text><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Chưa có đặt chỗ nào</Text>
       <PrimaryButton title="Tìm chuyến xe" onPress={onFindTrips} />
-    </View> : visibleBookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling} onOpenQr={()=>setQrBooking(booking)}
+    </View> : visibleBookings.map(booking => <BookingCard key={booking.bookingId} booking={booking} busy={cancelling} onOpenQr={()=>{setScanningDriver(false);setQrBooking(booking);}}
       onCancel={booking.status === 'RESERVED' && (!booking.departureAt || new Date(`${booking.departureAt}+07:00`).getTime() > Date.now()) ? () => confirmCancel(booking.bookingId) : undefined} />)}
     {!loading && !error && bookings.length > 0 ? <ListPagination page={currentPage}
       totalElements={bookings.length} totalPages={totalPages} disabled={cancelling}

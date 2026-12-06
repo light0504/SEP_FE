@@ -1,6 +1,10 @@
 import type {BookingOpening, BookingOpeningLead} from './bookingPriority'
-export interface StopInfo { stopId: number; stopCode: string; name: string; address: string; offsetMinutes?: number }
-export interface ApiRoute { routeId: number; routeCode: string; name: string; stops: StopInfo[] }
+export type TransportStatus='ACTIVE'|'PAUSED'|'DELETED'
+export interface TransportState {status?:TransportStatus;effectiveFrom?:string|null}
+export interface StopInfo extends TransportState { stopId: number; stopCode: string; name: string; address: string; offsetMinutes?: number }
+export interface ApiRoute extends TransportState { routeId: number; routeCode: string; name: string; stops: StopInfo[] }
+export interface TransportAffectedTrip {tripId:number;tripCode:string;routeName:string;date:string;time:string;slot:number;slotLabel:string;vehicle:string;bookings:number;executionStatus:'READY'|'IN_PROGRESS'|'COMPLETED'}
+export interface TransportImpact {trips:number;bookings:number;passengers:number;runningTrips:number;affectedTrips:TransportAffectedTrip[]}
 export interface ApiTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number; booked: number;

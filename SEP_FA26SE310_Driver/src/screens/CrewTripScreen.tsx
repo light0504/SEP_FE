@@ -9,6 +9,7 @@ import { formatCalendarDate } from '../utils/calendarDate';
 import { formatBookingTimestamp } from '../utils/bookingPresentation';
 import { CrewReportsScreen } from './CrewReportsScreen';
 import { CrewQrScannerScreen } from './CrewQrScannerScreen';
+import { CrewQrDisplayScreen } from './CrewQrDisplayScreen';
 import { CrewSeatsScreen } from './CrewSeatsScreen';
 import { CrewWalkInScreen } from './CrewWalkInScreen';
 
@@ -19,7 +20,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
 }) {
   const p = useSchedulePalette();
   const [scanning, setScanning] = useState(!historyOnly && initialSection === 'scan');
-  const [extraScreen, setExtraScreen] = useState<'seats' | 'walk-in' | null>(null);
+  const [extraScreen, setExtraScreen] = useState<'seats' | 'walk-in' | 'qr' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [passengerStatus, setPassengerStatus] = useState(initialSection === 'not-boarded' ? 'RESERVED' : 'all');
   const [passengerStop, setPassengerStop] = useState('all');
@@ -80,6 +81,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
     onAdded={updated => { setExtraScreen(null); showStopPassengers(updated.operation.currentStopPosition); }} />;
   if (!historyOnly && extraScreen === 'seats' && d) return <CrewSeatsScreen detail={d} loading={loading} busy={busy} error={error}
     onReload={reload} onBack={() => setExtraScreen(null)} />;
+  if (!historyOnly && extraScreen === 'qr' && d) return <CrewQrDisplayScreen detail={d} onUpdated={replace} onBack={()=>{setExtraScreen(null);reload();}}/>;
   if (scanning && canScan) return <CrewQrScannerScreen tripId={tripId} onBack={() => { setScanning(false); setSection('passengers'); reload(); }} onUpdated={replace} />;
 
   return <View style={[s.screen, { backgroundColor: p.background }]}>
@@ -108,7 +110,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
         {error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" disabled={busy || loading} onPress={reload} /></> : null}
         {d && !loading && (atStop || inTransit) ? <Text style={[s.title, { color: p.text }]}>{inTransit ? 'Đang di chuyển đến ' + nextStop?.name : 'Đã đến ' + currentStop?.name}</Text> : null}
         {d && !loading ? section === 'passengers' ? <>
-          {canScan ? <ScheduleButton title="Quét QR" disabled={busy} onPress={() => setScanning(true)} /> : null}
+          {canScan ? <View style={s.row}><View style={{flex:1}}><ScheduleButton title="Quét QR" disabled={busy} onPress={() => setScanning(true)} /></View><View style={{flex:1}}><ScheduleButton title="Hiện QR" secondary disabled={busy} onPress={()=>setExtraScreen('qr')}/></View></View> : null}
           <CrewPassengerList key={passengerStop + '/' + passengerStatus} detail={d} readOnly={historyOnly} initialStop={passengerStop} initialStatus={passengerStatus}
             busy={busy} serverClockOffset={serverClockOffset} onMark={(id, action) => { if (!historyOnly) void write('/staff/trips/' + tripId + '/passengers/' + id, { action }); }} />
         </> : <>
