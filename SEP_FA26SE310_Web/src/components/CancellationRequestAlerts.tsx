@@ -30,11 +30,10 @@ export default function CancellationRequestAlerts({ request, write }: { request:
       finally { pending = false }
     }
     void poll()
-    const timer = window.setInterval(() => { if (!document.hidden) void poll() }, 5000)
     const focus = () => { void poll() }
     window.addEventListener('focus', focus)
     window.addEventListener('fbus:cancellation-reviewed', focus)
-    return () => { stopped = true; controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', focus); window.removeEventListener('fbus:cancellation-reviewed', focus) }
+    return () => { stopped = true; controller.abort(); window.removeEventListener('focus', focus); window.removeEventListener('fbus:cancellation-reviewed', focus) }
   }, [request, version])
 
   return <>

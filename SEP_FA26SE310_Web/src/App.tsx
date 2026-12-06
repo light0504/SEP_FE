@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Page } from './types'
 import OperationsPage from './pages/OperationsPage'
 import AdminLoginScreen from './AdminLoginScreen'
-import { loginAdmin, logoutAdmin, refreshAdminSession, type AdminSession } from './services/auth'
+import { loginAdmin, loginAdminGoogle, logoutAdmin, refreshAdminSession, type AdminSession } from './services/auth'
 import { createAdminDownload, createAdminGet, createAdminWrite } from './services/apiClient'
 import UsersPage from './pages/UsersPage'
 import VehiclesPage from './pages/VehiclesPage'
@@ -13,6 +13,8 @@ import SemestersPage from './pages/SemestersPage'
 import { SemesterProvider, SemesterSelector, useSemester } from './context/SemesterContext'
 import type { AdminGet, AdminWrite, AdminDownload } from './services/apiClient'
 import './styles/semesters.css'
+
+const ADMIN_SESSION_KEY = 'seatChain.adminSession'
 
 const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'overview', icon: '▦', label: 'Tổng quan' },
@@ -25,19 +27,65 @@ const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'statistics', icon: '▥', label: 'Thống kê' },
 ]
 
+const pageRoutes: Record<Page, string> = {
+  overview: 'overview',
+  semesters: 'semesters',
+  trips: 'trips',
+  routes: 'routes',
+  vehicles: 'vehicles',
+  users: 'users',
+  'incident-reports': 'reports',
+  statistics: 'statistics',
+}
+
+const routePages: Record<string, Page> = Object.fromEntries(
+  Object.entries(pageRoutes).map(([page, route]) => [route, page as Page]),
+)
+
+function pageFromPathname(pathname: string): Page {
+  const segment = pathname.startsWith('/dashboard/') ? pathname.slice('/dashboard/'.length) : ''
+  return routePages[segment] || 'overview'
+}
+
+function dashboardPath(page: Page): string {
+  return `/dashboard/${pageRoutes[page]}`
+}
+
+function readStoredSession(): AdminSession | null {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY)
+    if (!raw) return null
+    const session = JSON.parse(raw) as AdminSession
+    return session.roles?.includes('ADMIN') ? session : null
+  } catch {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY)
+    return null
+  }
+}
+
+function replacePath(path: string) {
+  if (window.location.pathname !== path) window.history.replaceState(null, '', path)
+}
+
+function pushPath(path: string) {
+  if (window.location.pathname !== path) window.history.pushState(null, '', path)
+}
+
 export default function App() {
-  const [adminSession, setAdminSession] = useState<AdminSession | null>(null)
+  const [adminSession, setAdminSession] = useState<AdminSession | null>(() => readStoredSession())
   const sessionRef = useRef<AdminSession | null>(null)
   const refreshRef = useRef<Promise<AdminSession> | null>(null)
   const signingOutRef = useRef(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [logoutWarning, setLogoutWarning] = useState('')
-  const [page, setPage] = useState<Page>('overview')
+  const [page, setPage] = useState<Page>(() => pageFromPathname(window.location.pathname))
   const [mobileNav, setMobileNav] = useState(false)
 
   const updateAdminSession = useCallback((session: AdminSession | null) => {
     sessionRef.current = session
     setAdminSession(session)
+    if (session) sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session))
+    else sessionStorage.removeItem(ADMIN_SESSION_KEY)
   }, [])
 
   const refreshSession = useCallback((): Promise<AdminSession> => {
@@ -58,6 +106,28 @@ export default function App() {
   const apiGet = useMemo(() => createAdminGet(() => sessionRef.current, refreshSession), [refreshSession])
   const apiWrite = useMemo(() => createAdminWrite(() => sessionRef.current, refreshSession), [refreshSession])
   const apiDownload = useMemo(() => createAdminDownload(() => sessionRef.current, refreshSession), [refreshSession])
+
+  useEffect(() => {
+    if (!adminSession) {
+      replacePath('/login')
+      return
+    }
+    if (!window.location.pathname.startsWith('/dashboard/')) {
+      replacePath(dashboardPath(page))
+    }
+  }, [adminSession, page])
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (adminSession) setPage(pageFromPathname(window.location.pathname))
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [adminSession])
+
+  useEffect(() => {
+    sessionRef.current = adminSession
+  }, [adminSession])
 
   useEffect(() => {
     if (!adminSession?.expiresAt || isSigningOut) return
@@ -89,18 +159,33 @@ export default function App() {
       refreshRef.current = null
       setPage('overview')
       setMobileNav(false)
+      replacePath('/login')
       signingOutRef.current = false
       setIsSigningOut(false)
     }
   }
 
-  if (!adminSession) return <AdminLoginScreen notice={logoutWarning} onLogin={async (username, password) => { setLogoutWarning(''); updateAdminSession(await loginAdmin(username, password)) }} />
+  if (!adminSession) return <AdminLoginScreen
+    notice={logoutWarning}
+    onLogin={async (username, password) => {
+      setLogoutWarning('')
+      const session = await loginAdmin(username, password)
+      updateAdminSession(session)
+      pushPath(dashboardPath(page))
+    }}
+    onGoogleLogin={async accessToken => {
+      setLogoutWarning('')
+      const session = await loginAdminGoogle(accessToken)
+      updateAdminSession(session)
+      pushPath(dashboardPath(page))
+    }}
+  />
 
   return <SemesterProvider request={apiGet}><div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
-      <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview') }}><span className="brand-mark">S</span><span>Seat<span className="brand-light">Chain</span></span></a>
+      <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview'); pushPath(dashboardPath('overview')) }}><span className="brand-mark">S</span><span>Seat<span className="brand-light">Chain</span></span></a>
 
-      <nav id="admin-navigation" aria-label="Điều hướng quản trị">{nav.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => { setPage(item.id); setMobileNav(false) }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
+      <nav id="admin-navigation" aria-label="Điều hướng quản trị">{nav.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => { setPage(item.id); pushPath(dashboardPath(item.id)); setMobileNav(false) }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
       <div className="sidebar-bottom">
         <button type="button" className="nav-item sidebar-signout" disabled={isSigningOut} aria-busy={isSigningOut} onClick={() => { void handleSignOut() }}><span className="nav-icon" aria-hidden="true">↪</span>{isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
         <div className="user-row"><div className="avatar">AD</div><div><strong>{adminSession.fullName}</strong><small>{adminSession.email}</small></div></div>

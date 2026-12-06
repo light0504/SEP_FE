@@ -99,3 +99,23 @@ export async function logoutAdmin(session: AdminSession): Promise<void> {
     await post('/session/logout', undefined, renewed.accessToken)
   }
 }
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        oauth2: {
+          initTokenClient: (config: {
+            client_id: string
+            scope: string
+            callback: (response: { access_token?: string; error?: string }) => void
+          }) => { requestAccessToken: (options?: { prompt?: string }) => void }
+        }
+      }
+    }
+  }
+}
+
+export async function loginAdminGoogle(accessToken: string): Promise<AdminSession> {
+  return sessionFromResponse(await post('/google-login', { idToken: accessToken }))
+}

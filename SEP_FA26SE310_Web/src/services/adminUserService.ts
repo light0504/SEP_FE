@@ -16,7 +16,7 @@ function isUser(value: unknown): value is AdminUser {
 
 export async function getAdminUsers(request: AdminGet, page = 0, size = 20, signal?: AbortSignal): Promise<AdminUsersPage> {
   if (!isCount(page) || !Number.isSafeInteger(size) || size < 1) throw new Error('Thông tin phân trang không hợp lệ.')
-  const data = await request<unknown>(`/admin/users?page=${page}&size=${size}`, signal)
+  const data = await request<unknown>(`/admin/users?page=${page}&size=${size}&_=${Date.now()}`, signal)
   if (!data || typeof data !== 'object') throw new Error('Danh sách người dùng từ máy chủ không hợp lệ.')
   const result = data as Partial<AdminUsersPage>
   const metadata = result.page

@@ -9,6 +9,8 @@ import '../styles/emailAccess.css'
 import '../styles/operations.css'
 import { getAdminUsers } from '../services/adminUserService'
 import type { AdminUsersPage } from '../types/adminUsers'
+import type { AdminUser } from '../types/adminUsers'
+import AccountExcelImport from '../components/AccountExcelImport'
 
 const roleLabels: Record<string, string> = { ADMIN: 'Quản trị viên', STUDENT: 'Học sinh', DRIVER: 'Tài xế', LECTURER: 'Giảng viên' }
 
@@ -22,6 +24,10 @@ export default function UsersPage({ request, write, download }: { request: Admin
   const [data, setData] = useState<AdminUsersPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [roles, setRoles] = useState<string[]>([])
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null)
+  const [selectedRole, setSelectedRole] = useState('')
+  const [savingRole, setSavingRole] = useState(false)
 
   useEffect(() => {
     if (view !== 'accounts') return
@@ -51,10 +57,44 @@ export default function UsersPage({ request, write, download }: { request: Admin
     return () => controller.abort()
   }, [request, page, size, attempt, view])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    request<Array<{ id: number; name: string }>>('/admin/roles', controller.signal)
+      .then(result => setRoles(result.map(role => role.name).filter(Boolean)))
+      .catch(() => setRoles([]))
+    return () => controller.abort()
+  }, [request])
+
   const totalPages = data?.page.totalPages ?? 0
   const totalElements = data?.page.totalElements ?? 0
   const start = data?.content.length ? data.page.number * data.page.size + 1 : 0
   const end = data?.content.length ? start + data.content.length - 1 : 0
+
+  function openRoleEditor(user: AdminUser) {
+    setEditingUser(user)
+    setSelectedRole(user.role)
+  }
+
+  async function updateRole() {
+    if (!editingUser || !selectedRole) return
+    setSavingRole(true)
+    setError('')
+    try {
+      const updated = await write<{ role: string }>('PUT', `/admin/users/${editingUser.userId}/role`, { role: selectedRole })
+      setData(current => current ? {
+        ...current,
+        content: current.content.map(user => user.userId === editingUser.userId
+          ? { ...user, role: updated.role || selectedRole }
+          : user),
+      } : current)
+      setEditingUser(null)
+      setAttempt(value => value + 1)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không thể cập nhật vai trò.')
+    } finally {
+      setSavingRole(false)
+    }
+  }
 
   return <>
     <div className="users-view-switch" role="group" aria-label="Quản lý người dùng">
@@ -65,7 +105,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
     {view === 'priority' ? <BookingPriorityPanel request={request} write={write} download={download}/> : view === 'emails' ? <EmailAccessPanel request={request} write={write} download={download} /> : <section className="panel table-panel users-panel" aria-busy={loading}>
     <div className="panel-heading table-heading users-heading">
       <h2>Danh sách người dùng</h2>
-      <div className="users-actions"><button className="secondary-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><button className="primary-button" onClick={() => setCreating(true)}>Tạo tài khoản</button></div>
+      <div className="users-actions"><button className="secondary-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><AccountExcelImport write={write} download={download} onImported={() => setAttempt(value => value + 1)} /><button className="primary-button" onClick={() => setCreating(true)}>Tạo tài khoản</button></div>
     </div>
     <div className="users-toolbar">
       <label>Số dòng mỗi trang <select value={size} disabled={loading} onChange={event => { setSize(Number(event.target.value)); setPage(0) }}>
@@ -79,18 +119,19 @@ export default function UsersPage({ request, write, download }: { request: Admin
     </div> : <>
       <div className="table-scroll"><table className="users-table">
         <caption className="users-sr-only">Danh sách người dùng hệ thống Fbus</caption>
-        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL / MÃ HỌC SINH</th><th scope="col">ĐIỆN THOẠI</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">XÁC MINH EMAIL</th><th scope="col">TÀI KHOẢN</th><th scope="col">ĐIỂM ĐÓN ƯU TIÊN</th><th scope="col">NHÓM ĐẶT CHỖ</th></tr></thead>
+        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL / MÃ HỌC SINH</th><th scope="col">ĐIỆN THOẠI</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">XÁC MINH EMAIL</th><th scope="col">TÀI KHOẢN</th><th scope="col">ĐIỂM ĐÓN ƯU TIÊN</th><th scope="col">NHÓM ĐẶT CHỖ</th><th scope="col">THAO TÁC</th></tr></thead>
         <tbody>{data?.content.length ? data.content.map(user => <tr key={user.userId}>
           <td><strong>{user.fullName || user.username}</strong><small>@{user.username} · ID {user.userId}</small></td>
           <td>{user.email}<small>{user.studentCode || '—'}</small></td>
           <td>{user.phone || '—'}</td>
-          <td><span className="users-role">{roleLabels[user.role] || user.role}</span></td>
+          <td>{user.role}</td>
           <td><span className={`status ${user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.status === 'ACTIVE' ? 'Hoạt động' : user.status}</span></td>
           <td>{user.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}</td>
           <td><span className={user.locked ? 'users-locked' : ''}>{user.locked ? 'Đã khóa' : 'Không khóa'}</span></td>
           <td>{user.preferredStopId === null ? '—' : `ID ${user.preferredStopId}`}</td>
           <td>{priorityLabels[(user.bookingGroup||'REGULAR') as PriorityGroup]}</td>
-        </tr>) : <tr><td className="empty-state" colSpan={9}>Chưa có người dùng nào.</td></tr>}</tbody>
+          <td><button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button></td>
+        </tr>) : <tr><td className="empty-state" colSpan={10}>Chưa có người dùng nào.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination">
         <span aria-live="polite">Hiển thị {start}–{end} / {totalElements} người dùng</span>
@@ -99,7 +140,23 @@ export default function UsersPage({ request, write, download }: { request: Admin
           <button className="secondary-button" disabled={!data || page + 1 >= totalPages} onClick={() => setPage(value => value + 1)}>Sau →</button></div>
       </div>
     </>}
-    {creating ? <Modal title="Tạo tài khoản" busy={saving} onClose={() => setCreating(false)}><UserCreateForm write={write} onBusy={setSaving} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); setPage(Math.floor(totalElements / size)); setAttempt(value => value + 1) }} /></Modal> : null}
+    {creating ? <Modal title="Tạo tài khoản" busy={saving} onClose={() => setCreating(false)}><UserCreateForm request={request} write={write} onBusy={setSaving} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); setPage(Math.floor(totalElements / size)); setAttempt(value => value + 1) }} /></Modal> : null}
+    {editingUser ? <Modal title="Sửa vai trò người dùng" busy={savingRole} onClose={() => setEditingUser(null)}>
+      <fieldset disabled={savingRole} className="operation-fields">
+        <p><strong>{editingUser.fullName || editingUser.username}</strong><br/><small>{editingUser.email}</small></p>
+        <label>Vai trò mới
+          <select value={selectedRole} onChange={event => setSelectedRole(event.target.value)}>
+            {roles.map(role => <option key={role} value={role}>{roleLabels[role] || role}</option>)}
+          </select>
+        </label>
+        <p className="operation-error">Thay đổi vai trò sẽ thu hồi tất cả access token và refresh token hiện tại của tài khoản này.</p>
+      </fieldset>
+      {error ? <p role="alert" className="operation-error">{error}</p> : null}
+      <div className="modal-actions">
+        <button type="button" className="secondary-button" disabled={savingRole} onClick={() => setEditingUser(null)}>Hủy</button>
+        <button type="button" className="primary-button" disabled={savingRole || !selectedRole || selectedRole === editingUser.role} onClick={() => void updateRole()}>{savingRole ? 'Đang lưu…' : 'Lưu vai trò'}</button>
+      </div>
+    </Modal> : null}
   </section>}
   </>
 }
