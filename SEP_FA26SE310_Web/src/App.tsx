@@ -13,6 +13,7 @@ import SemestersPage from './pages/SemestersPage'
 import { SemesterProvider, SemesterSelector, useSemester } from './context/SemesterContext'
 import type { AdminGet, AdminWrite, AdminDownload } from './services/apiClient'
 import './styles/semesters.css'
+import RolesPage from './pages/RolesPage'
 
 const ADMIN_SESSION_KEY = 'seatChain.adminSession'
 
@@ -23,6 +24,7 @@ const nav: { id: Page; icon: string; label: string }[] = [
   { id: 'routes', icon: '⌖', label: 'Tuyến & điểm dừng' },
   { id: 'vehicles', icon: '▣', label: 'Quản lý xe' },
   { id: 'users', icon: '♙', label: 'Người dùng' },
+  { id: 'roles', icon: '⚙', label: 'Vai trò & quyền' },
   { id: 'incident-reports', icon: '⚑', label: 'Báo cáo sự cố' },
   { id: 'statistics', icon: '▥', label: 'Thống kê' },
 ]
@@ -34,6 +36,7 @@ const pageRoutes: Record<Page, string> = {
   routes: 'routes',
   vehicles: 'vehicles',
   users: 'users',
+  roles: 'roles',
   'incident-reports': 'reports',
   statistics: 'statistics',
 }
@@ -208,6 +211,7 @@ function AdminContent({page,request,write,download}:{page:Page;request:AdminGet;
  if(page==='semesters')return <SemestersPage write={write}/>
  if(page==='users')return <UsersPage request={request} write={write} download={download}/>
  if(page==='vehicles')return <VehiclesPage request={request} write={write}/>
+ if(page==='roles')return <RolesPage request={request} write={write}/>
  return <><SemesterSelector/>{loading?<p role="status">Đang tải…</p>:error?null:!semester?<p>Chọn hoặc tạo học kỳ.</p>:<div key={selectedId}>
  {page==='incident-reports'?<IncidentReportsPage request={scoped} write={write}/>:page==='statistics'?<StatisticsPage/>:<OperationsPage page={page} request={scoped} write={write}/>}
  </div>}</>

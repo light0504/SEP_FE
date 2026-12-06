@@ -13,7 +13,7 @@ export class ApiError extends Error {
 }
 
 export type AdminGet = <T>(path: string, signal?: AbortSignal) => Promise<T>
-export type AdminWrite = <T>(method: 'POST' | 'PUT', path: string, body: unknown, signal?: AbortSignal) => Promise<T>
+export type AdminWrite = <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, signal?: AbortSignal) => Promise<T>
 export type AdminDownload = (path: string, signal?: AbortSignal) => Promise<Blob>
 
 async function get<T>(path: string, accessToken: string, signal?: AbortSignal, method = 'GET', body?: unknown, binary = false): Promise<T> {
@@ -73,7 +73,7 @@ export function createAdminGet(getSession: () => AdminSession | null, refreshSes
 
 export function createAdminWrite(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminWrite {
   const request = createAdminRequest(getSession, refreshSession)
-  return <T>(method: 'POST' | 'PUT', path: string, body: unknown, signal?: AbortSignal) => request<T>(path, signal, method, body)
+  return <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, signal?: AbortSignal) => request<T>(path, signal, method, body)
 }
 
 export function createAdminDownload(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminDownload {
