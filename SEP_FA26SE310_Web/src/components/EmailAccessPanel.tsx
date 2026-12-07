@@ -53,8 +53,8 @@ export default function EmailAccessPanel({ request, write, download }: { request
     {downloadError ? <p role="alert" className="operation-error">{downloadError}</p> : null}
     {loading ? <div role="status" className="users-message">Đang tải…</div> : error ? <div role="alert" className="users-message users-error"><p>{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></div> : <>
       <div className="table-scroll"><table className="users-table"><caption className="users-sr-only">Email được phép đăng nhập</caption>
-        <thead><tr><th scope="col">EMAIL</th><th scope="col">HỌ TÊN</th><th scope="col">VAI TRÒ</th><th scope="col">TÀI KHOẢN</th></tr></thead>
-        <tbody>{data?.content.length ? data.content.map(item => <tr key={item.email}><td>{item.email}</td><td>{item.fullName || '—'}</td><td>{roles[item.role] || item.role}</td><td>{item.userId === null ? 'Chưa tạo' : `ID ${item.userId}`}</td></tr>) : <tr><td colSpan={4} className="empty-state">Chưa có email.</td></tr>}</tbody>
+        <thead><tr><th scope="col">EMAIL</th><th scope="col">HỌ TÊN</th><th scope="col">VAI TRÒ</th><th scope="col">TÀI KHOẢN</th><th scope="col">TRẠNG THÁI</th></tr></thead>
+        <tbody>{data?.content.length ? data.content.map(item => <tr key={item.email}><td>{item.email}</td><td>{item.fullName || '—'}</td><td>{roles[item.role] || item.role}</td><td>{item.userId === null ? 'Chưa tạo' : `ID ${item.userId}`}</td><td>{item.status === 'INACTIVE' ? 'Ngừng truy cập' : 'Hoạt động'}</td></tr>) : <tr><td colSpan={5} className="empty-state">Chưa có email.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination"><span aria-live="polite">{count.toLocaleString('vi-VN')} email</span><div>
         <button className="secondary-button" disabled={page <= 0} onClick={() => setPage(value => value - 1)}>← Trước</button>

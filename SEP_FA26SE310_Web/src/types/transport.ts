@@ -17,8 +17,8 @@ export interface ApiTrip {
 }
 export interface StaffMember { userId: number; fullName: string; email: string; role: 'DRIVER' }
 export interface Vehicle {
-  vehicleId: number; licensePlate: string; capacity: number; driverId: number; driverName: string;
-  status: 'ACTIVE' | 'INACTIVE';
+  vehicleId: number; licensePlate: string; capacity: number; driverId: number | null; driverName: string;
+  status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE';
 }
 
 export interface SlotDemand { date: string; slot: number; tripCount: number; passengerCount: number; bookingCount: number; wishlistCount: number }

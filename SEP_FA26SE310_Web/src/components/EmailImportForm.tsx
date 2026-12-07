@@ -26,7 +26,7 @@ export default function EmailImportForm({ write, onBusy, onImported, onClose }: 
   }
 
   return result ? <div>
-    <p role="status" className="email-import-summary">Đã thêm <strong>{result.imported}</strong> · Bỏ qua <strong>{result.skipped}</strong> · Lỗi <strong>{result.failed}</strong> / {result.totalRows} dòng</p>
+    <p role="status" className="email-import-summary">Đã thêm <strong>{result.imported}</strong> · Cập nhật <strong>{result.updated ?? 0}</strong> · Bỏ qua <strong>{result.skipped}</strong> · Lỗi <strong>{result.failed}</strong> / {result.totalRows} dòng</p>
     {result.errors.length ? <div className="table-scroll email-import-errors" tabIndex={0} role="region" aria-label="Các dòng lỗi"><table>
       <thead><tr><th scope="col">Dòng</th><th scope="col">Email</th><th scope="col">Lỗi</th></tr></thead>
       <tbody>{result.errors.map(item => <tr key={item.row}><td>{item.row}</td><td>{item.email || '—'}</td><td>{item.message}</td></tr>)}</tbody>

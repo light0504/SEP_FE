@@ -1,5 +1,6 @@
 export interface AllowedEmail {
   email: string
+  status: 'ACTIVE' | 'INACTIVE'
   fullName: string
   role: string
   createdAt: string
@@ -14,6 +15,7 @@ export interface EmailAccessPage {
 export interface EmailImportResult {
   totalRows: number
   imported: number
+  updated: number
   skipped: number
   failed: number
   errors: { row: number; email: string; message: string }[]
