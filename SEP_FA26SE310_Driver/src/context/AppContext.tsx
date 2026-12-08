@@ -1,6 +1,7 @@
+import { getGoogleToken } from '../services/googleSignIn';
 import React, { createContext, type PropsWithChildren, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { type AuthSession, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
+import { type AuthSession, loginWithGoogleToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
 import { type AuthenticatedGet, type AuthenticatedPut, createAuthenticatedGet, createAuthenticatedPut, createAuthenticatedPost } from '../services/apiClient';
 import type { UserProfile } from '../types';
 
@@ -11,6 +12,7 @@ interface AppContextValue {
   profile: UserProfile;
   authSession: AuthSession | null;
   isSigningOut: boolean;
+  signInWithGoogle: () => Promise<void>;
   signInWithPassword: (username: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   toggleDarkMode: () => void;
@@ -59,6 +61,18 @@ export function AppProvider({ children }: PropsWithChildren) {
   const apiPut = useMemo(() => createAuthenticatedPut(() => sessionRef.current, refreshSession), [refreshSession]);
   const apiPost = useMemo(() => createAuthenticatedPost(() => sessionRef.current, refreshSession), [refreshSession]);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (signingOutRef.current) throw new Error('Đang đăng xuất.');
+    const googleToken = await getGoogleToken();
+    if (!googleToken) return;
+    const session = await loginWithGoogleToken(googleToken);
+    if (!session.roles.includes('DRIVER')) {
+      await logoutCurrentDevice(session).catch(() => undefined);
+      throw new Error('Tài khoản này không phải tài xế.');
+    }
+    applySession(session);
+  }, [applySession]);
+
   const signInWithPassword = useCallback(async (username: string, password: string) => {
     if (signingOutRef.current) throw new Error('Đang đăng xuất.');
     const session = await loginWithPassword(username, password);
@@ -93,9 +107,9 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const value = useMemo<AppContextValue>(() => ({
     isAuthenticated: authSession !== null, role: 'driver', isDarkMode, profile, authSession, isSigningOut,
-    signInWithPassword, signOut, apiGet, apiPut, apiPost,
+    signInWithGoogle, signInWithPassword, signOut, apiGet, apiPut, apiPost,
     toggleDarkMode: () => setIsDarkMode(current => !current),
-  }), [authSession, isDarkMode, profile, isSigningOut, signInWithPassword, signOut, apiGet, apiPut, apiPost]);
+  }), [authSession, isDarkMode, profile, isSigningOut, signInWithGoogle, signInWithPassword, signOut, apiGet, apiPut, apiPost]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

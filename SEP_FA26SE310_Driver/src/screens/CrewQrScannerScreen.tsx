@@ -43,7 +43,7 @@ export function CrewQrScannerScreen({tripId,onBack,onUpdated}:{tripId:number;onB
    {busy?<ActivityIndicator style={{padding:24}}/>:null}
    {cameraError?<Text accessibilityRole="alert" style={s.error}>{cameraError}</Text>:null}{error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
    {preview?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
-    <Text style={[s.title,{color:p.text}]}>{preview.fullName}</Text><Text style={[s.meta,{color:p.muted}]}>{preview.email}</Text><Text style={[s.title,{color:p.text}]}>Ghế {preview.seatCode}</Text><Text style={[s.meta,{color:p.muted}]}>{preview.boardingStop} → {preview.alightingStop}</Text>
+    <Text style={[s.title,{color:p.text}]}>{preview.fullName}</Text><Text style={[s.title,{color:p.text}]}>Ghế {preview.seatCode}</Text><Text style={[s.meta,{color:p.muted}]}>{preview.boardingStop} → {preview.alightingStop}</Text>
     {preview.alreadyCheckedIn?<Text style={[s.title,{color:p.text}]}>Đã check-in trước đó</Text>:<>
      <Text style={[s.meta,{color:p.muted}]}>Đối chiếu đúng hành khách trước khi xác nhận.</Text><Text style={[s.meta,{color:seconds>0?p.muted:'#B84A43'}]}>{seconds>0?'QR còn '+seconds+'s':'QR đã hết hạn. Vui lòng quét mã mới.'}</Text>
      <ScheduleButton title="Xác nhận lên xe" disabled={busy||seconds===0||!active} onPress={()=>void confirm()}/>

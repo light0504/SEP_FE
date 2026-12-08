@@ -72,7 +72,7 @@ export default function AdminLoginScreen({ onLogin, onGoogleLogin, notice }: {
           {googleMessage ? <p className="portal-login-message portal-login-info" role="status">{googleMessage}</p> : null}
           <div className="portal-login-or"><span />HOẶC<span /></div>
           <button className="portal-login-password-link" type="button" onClick={() => { setGoogleMessage(''); setMethod('password') }}>
-            Dùng tài khoản / mật khẩu <span>Tạm thời</span>
+            Dùng tài khoản / mật khẩu
           </button>
         </> : <AdminPasswordForm onLogin={onLogin} onBack={() => setMethod('google')} />}
       </section>

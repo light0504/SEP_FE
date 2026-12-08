@@ -5,14 +5,14 @@ import { TabKey } from '../types';
 import { darkPalette } from '../theme/darkPalette';
 import { useAppContext } from '../context/AppContext';
 
-interface Props { activeTab: TabKey; onChange: (tab: TabKey) => void; showBookingsBadge: boolean }
+interface Props { activeTab: TabKey; onChange: (tab: TabKey) => void }
 const items: { key: TabKey; icon: string; label: string }[] = [
   { key: 'home', icon: '⌂', label: 'Trang chủ' },
   { key: 'bookings', icon: '▤', label: 'Chỗ của tôi' },
   { key: 'profile', icon: '◉', label: 'Cá nhân' },
 ];
 
-export function BottomTabBar({ activeTab, onChange, showBookingsBadge }: Props) {
+export function BottomTabBar({ activeTab, onChange }: Props) {
   const { isDarkMode } = useAppContext();
   return (
     <View style={[styles.bar, isDarkMode && { backgroundColor: darkPalette.surface, borderTopColor: darkPalette.border }]}>
@@ -22,7 +22,6 @@ export function BottomTabBar({ activeTab, onChange, showBookingsBadge }: Props) 
           <TouchableOpacity key={item.key} onPress={() => onChange(item.key)} style={styles.item}>
             <View style={styles.iconWrap}>
               <Text style={[styles.icon, isDarkMode && { color: darkPalette.muted }, active && styles.activeIcon]}>{item.icon}</Text>
-              {item.key === 'bookings' && showBookingsBadge ? <View style={styles.badge} /> : null}
             </View>
             <Text style={[styles.label, isDarkMode && { color: darkPalette.muted }, active && styles.activeLabel]}>{item.label}</Text>
           </TouchableOpacity>
@@ -40,5 +39,4 @@ const styles = StyleSheet.create({
   activeIcon: { color: colors.green },
   label: { color: '#89948D', fontSize: 9, fontWeight: '600' },
   activeLabel: { color: colors.green, fontWeight: '800' },
-  badge: { position: 'absolute', top: 1, right: -5, width: 7, height: 7, borderRadius: 4, backgroundColor: '#E9A842' },
 });

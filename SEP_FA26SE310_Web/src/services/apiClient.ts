@@ -1,6 +1,6 @@
 import type { AdminSession } from './auth'
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api').replace(/\/$/, '')
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || 'https://capstoneproject-be-6cn5.onrender.com/api').replace(/\/$/, '')
 
 export class ApiError extends Error {
   readonly status: number

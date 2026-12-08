@@ -79,6 +79,14 @@ async function post(path: string, body: unknown, accessToken?: string): Promise<
 
 export async function loginWithPassword(username: string, password: string): Promise<AuthSession> {
   const result = await post('/login', { username: username.trim(), password });
+  return sessionFromResponse(result);
+}
+
+export async function loginWithGoogleToken(idToken: string): Promise<AuthSession> {
+  return sessionFromResponse(await post('/google-login', { idToken }));
+}
+
+function sessionFromResponse(result: ApiEnvelope): AuthSession {
   const data = result.data;
   const accessToken = data?.accessToken || data?.token;
   if (!accessToken || !data?.refreshToken) throw new Error('Máy chủ trả về phiên đăng nhập không hợp lệ.');

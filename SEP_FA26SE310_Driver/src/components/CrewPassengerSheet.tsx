@@ -15,7 +15,6 @@ export function CrewPassengerSheet({ passenger, busy, canCheckIn, canCheckOut, c
       <Text style={[s.meta, { color: palette.muted }]}>{passengerLabels[passenger.status] || passenger.status}</Text>
     </View>
     <Text style={[s.meta, { color: palette.text }]}>{passenger.boardingStop} → {passenger.alightingStop}</Text>
-    {passenger.email ? <Text selectable style={[s.meta, { color: palette.muted }]}>{passenger.email}</Text> : null}
     {passenger.studentCode ? <Text style={[s.meta, { color: palette.muted }]}>MSSV: {passenger.studentCode}</Text> : null}
     {canCheckIn ? <ScheduleButton title={busy ? 'Đang lưu…' : 'Xác nhận lên xe'} disabled={busy} onPress={() => onAction('CHECK_IN')} /> : null}
     {canCheckOut ? <ScheduleButton title={busy ? 'Đang lưu…' : 'Xác nhận xuống xe'} disabled={busy} onPress={() => onAction('CHECK_OUT')} /> : null}

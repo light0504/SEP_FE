@@ -19,7 +19,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { boo
 
   return <View style={[styles.card, palette && { backgroundColor: palette.surface, borderColor: palette.border }]}>
     <View style={styles.row}>
-      <Text style={[styles.eyebrow, palette && { color: palette.muted }]}>ĐẶT CHỖ #{booking.bookingId}</Text>
+      <Text style={[styles.eyebrow, palette && { color: palette.muted }]}>ĐẶT CHỖ</Text>
       <View style={[styles.status, cancelled && styles.cancelledStatus, palette && !cancelled && { backgroundColor: palette.input }]}>
         <Text style={[styles.statusText, cancelled && styles.cancelText, palette && !cancelled && { color: palette.text }]}>{status}</Text>
       </View>
@@ -29,20 +29,17 @@ export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { boo
       <Text style={[styles.meta, styles.grow, palette && { color: palette.muted }]}>{booking.departureAt ? formatBookingTimestamp(booking.departureAt) : 'Chưa có giờ đón'}</Text>
       <Text style={[styles.seat, palette && { color: palette.text }]}>Ghế {booking.seatCode}</Text>
     </View>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={(expanded ? 'Thu gọn' : 'Xem chi tiết') + ' đặt chỗ ' + booking.bookingId}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={(expanded ? 'Thu gọn' : 'Xem chi tiết') + ' đặt chỗ ghế ' + booking.seatCode + ', ' + booking.boardingStop + ' đến ' + booking.alightingStop}
       accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.toggle}>
       <Text style={styles.toggleText}>{expanded ? 'Thu gọn ⌃' : 'Chi tiết ⌄'}</Text>
     </TouchableOpacity>
     {expanded ? <View style={[styles.details, palette && { borderTopColor: palette.border }]}>
-      <Detail label="Chuyến" value={booking.tripCode} isDarkMode={isDarkMode} />
       {booking.semesterName ? <Detail label="Học kỳ" value={booking.semesterName} isDarkMode={isDarkMode} /> : null}
       {booking.cancellationReason === 'TRIP_CANCELLED' && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />
       {booking.checkedInAt ? <Detail label="Check-in lúc" value={formatBookingTimestamp(booking.checkedInAt)} isDarkMode={isDarkMode} /> : null}
       {booking.alightedAt ? <Detail label="Xuống xe lúc" value={formatBookingTimestamp(booking.alightedAt)} isDarkMode={isDarkMode} /> : null}
       {booking.cancelledAt ? <Detail label={booking.cancellationReason === 'NO_SHOW' ? 'Vắng mặt lúc' : 'Hủy lúc'} value={formatBookingTimestamp(booking.cancelledAt)} isDarkMode={isDarkMode} /> : null}
-      <Text style={[styles.eyebrow, palette && { color: palette.muted }]}>MÃ ĐẶT CHỖ</Text>
-      <Text selectable style={[styles.code, palette && { color: palette.muted }]}>{booking.bookingCode}</Text>
       {onCancel ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onCancel} style={styles.action}>
         <Text style={styles.cancelText}>{busy ? 'Đang xử lý…' : 'Hủy đặt chỗ'}</Text>
       </TouchableOpacity> : null}

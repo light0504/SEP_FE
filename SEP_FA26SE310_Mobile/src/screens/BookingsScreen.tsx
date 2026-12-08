@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { TripCard } from '../components/TripCard';
 import { BookingCard } from '../components/BookingCard';
 import { LIST_PAGE_SIZE, ListPagination } from '../components/ListPagination';
 import { BookingQrScreen } from './BookingQrScreen';
@@ -18,11 +17,6 @@ import { darkPalette } from '../theme/darkPalette';
 interface Props { onFindTrips: () => void }
 
 export function BookingsScreen({ onFindTrips }: Props) {
-  const { authSession } = useAppContext();
-  return authSession ? <LiveBookingsScreen onFindTrips={onFindTrips} /> : <DemoBookingsScreen onFindTrips={onFindTrips} />;
-}
-
-function LiveBookingsScreen({ onFindTrips }: Props) {
   const { isDarkMode, apiPut, semesterId } = useAppContext();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
@@ -78,36 +72,6 @@ function LiveBookingsScreen({ onFindTrips }: Props) {
       totalElements={bookings.length} totalPages={totalPages} disabled={cancelling}
       onPageChange={changePage} /> : null}
   </ScrollView>;
-}
-
-function DemoBookingsScreen({ onFindTrips }: Props) {
-  const { trips, cancel, checkInTrip, isDarkMode } = useAppContext();
-  const myTrips = trips.filter((trip) => trip.status);
-
-  const confirmCancel = (tripId: string) => Alert.alert('Hủy đặt chỗ?', undefined, [
-    { text: 'Giữ chỗ', style: 'cancel' },
-    { text: 'Hủy chỗ', style: 'destructive', onPress: () => cancel(tripId) },
-  ]);
-
-  const handleCheckIn = (tripId: string) => {
-    checkInTrip(tripId);
-    Alert.alert('Check-in thành công');
-  };
-
-  return (
-    <ScrollView style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-      <AppHeader title="Chỗ của tôi" />
-      <View style={styles.summary}><Text style={styles.number}>{myTrips.length.toString().padStart(2, '0')}</Text><Text style={styles.summaryTitle}>Đã đăng ký</Text></View>
-      {myTrips.length === 0 ? (
-        <View style={[styles.empty, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={styles.emptyIcon}>⌁</Text><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Chưa có chuyến xe nào</Text><PrimaryButton title="Tìm chuyến xe" onPress={onFindTrips} /></View>
-      ) : myTrips.map((trip) => (
-        <View key={trip.id}>
-          <TripCard trip={trip} action={() => trip.status === 'booked' ? handleCheckIn(trip.id) : undefined} actionLabel={trip.status === 'waitlist' ? 'Đang chờ' : trip.status === 'boarded' ? 'Đã check-in ✓' : 'Check-in'} />
-          {trip.status === 'booked' || trip.status === 'waitlist' ? <TouchableOpacity onPress={() => confirmCancel(trip.id)} style={styles.cancelLink}><Text style={styles.cancelText}>Hủy đăng ký</Text></TouchableOpacity> : null}
-        </View>
-      ))}
-    </ScrollView>
-  );
 }
 
 const styles = StyleSheet.create({

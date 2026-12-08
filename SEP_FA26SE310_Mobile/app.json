@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Fbus Passenger",
+    "name": "FBus",
     "slug": "fbus-passenger",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,8 +12,12 @@
     "android": {
       "package": "vn.fbus.passenger",
       "adaptiveIcon": {
-        "backgroundColor": "#F5F7F4"
-      }
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./src/assets/logo.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       [
@@ -32,6 +36,12 @@
         }
       ]
     ],
-    "scheme": "fbus-passenger"
+    "scheme": "fbus-passenger",
+    "extra": {
+      "eas": {
+        "projectId": "4d74cd7d-45b6-412e-b6c2-74465179fcb6"
+      }
+    },
+    "icon": "./src/assets/logo.png"
   }
 }

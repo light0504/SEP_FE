@@ -17,9 +17,9 @@ function localApiBaseUrl(): string {
 }
 
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
-export const API_BASE_URL = (!configuredApiUrl || configuredApiUrl.toLowerCase() === 'local'
+export const API_BASE_URL = (configuredApiUrl?.toLowerCase() === 'local'
   ? localApiBaseUrl()
-  : configuredApiUrl).replace(/\/$/, '');
+  : configuredApiUrl || 'https://capstoneproject-be-6cn5.onrender.com/api').replace(/\/$/, '');
 
 interface ApiEnvelope<T> {
   statusCode?: number;

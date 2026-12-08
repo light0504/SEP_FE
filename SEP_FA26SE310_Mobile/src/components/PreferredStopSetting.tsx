@@ -23,7 +23,7 @@ export function PreferredStopSetting() {
 
 function PreferredStopPicker({ onClose }: { onClose: () => void }) {
   const { isDarkMode, savePreferredStop } = useAppContext();
-  const { isDemo, routes, routeId, selectRoute, routesLoading, routesError, stops, stopsLoading, stopsError, retryRoutes, retryStops } = useStudentRoutes();
+  const { routes, routeId, selectRoute, routesLoading, routesError, stops, stopsLoading, stopsError, retryRoutes, retryStops } = useStudentRoutes();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +39,7 @@ function PreferredStopPicker({ onClose }: { onClose: () => void }) {
     try {
       await savePreferredStop(selectedStop);
       onClose();
-      Alert.alert('Đã lưu', isDemo ? `${selectedStop.name} · Demo` : selectedStop.name);
+      Alert.alert('Đã lưu', selectedStop.name);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không thể lưu điểm đón.');
       setSaving(false);

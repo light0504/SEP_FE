@@ -24,5 +24,3 @@ export interface UserProfile {
   preferredStop: string;
   preferredStopId?: number;
 }
-
-export type ReservationResult = 'booked' | 'waitlist' | 'already-reserved' | 'not-found';

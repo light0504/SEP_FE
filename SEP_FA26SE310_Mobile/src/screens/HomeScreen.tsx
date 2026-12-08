@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { DashboardTile } from '../components/DashboardTile';
 import { useAppContext } from '../context/AppContext';
 import { colors } from '../theme/colors';
@@ -14,15 +14,8 @@ interface Props {
 }
 
 export function HomeScreen({ onOpenBookings, onOpenTripSearch, onOpenNotifications, onOpenWishlist, onOpenBookingPlans }: Props) {
-  const { profile, trips, isDarkMode, authSession, role, unreadNotificationCount } = useAppContext();
-  const waitlistedCount = authSession ? 0 : trips.filter((trip) => trip.status === 'waitlist').length;
+  const { profile, isDarkMode, role, unreadNotificationCount } = useAppContext();
   const firstName = profile.name.trim().split(/\s+/).slice(-2).join(' ') || 'Sinh viên';
-
-  const openWaitlist = () => {
-    if (authSession) { onOpenWishlist(); return; }
-    if (waitlistedCount > 0) onOpenBookings();
-    else Alert.alert('Chưa có chuyến trong danh sách chờ');
-  };
 
   return (
     <View style={[styles.screen, isDarkMode && { backgroundColor: darkPalette.background }]}>
@@ -47,7 +40,7 @@ export function HomeScreen({ onOpenBookings, onOpenTripSearch, onOpenNotificatio
         <View style={styles.tileGrid}>
           <DashboardTile title="Tìm chuyến xe" icon="⌕" iconColor="#1976B9" iconBackground="#E4F2FB" onPress={onOpenTripSearch} />
           <DashboardTile title="Chỗ của tôi" icon="▣" iconColor="#E69600" iconBackground="#FFF1D9" onPress={onOpenBookings} />
-          <DashboardTile title="Wishlist" icon="◷" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={openWaitlist} />
+          <DashboardTile title="Wishlist" icon="◷" iconColor="#7955D9" iconBackground="#EEE9FF" onPress={onOpenWishlist} />
           {role === 'lecturer' ? <DashboardTile title="Lịch dài hạn" icon="▦" iconColor="#1976B9" iconBackground="#E4F2FB" onPress={onOpenBookingPlans} /> : null}
           <DashboardTile title="Lịch sử" icon="✓" iconColor="#12A87B" iconBackground="#DDF8ED" onPress={onOpenBookings} />
         </View>

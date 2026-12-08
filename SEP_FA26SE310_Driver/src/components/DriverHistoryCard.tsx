@@ -28,12 +28,11 @@ export function DriverHistoryCard({ item, onView, onReport }: { item: DriverHist
     <Text style={[styles.meta, { color: palette.muted }]}>{formatCalendarDate(item.date)} · {item.time.slice(0, 5)}</Text>
     <Text style={[styles.meta, { color: palette.text }]}>{labels[item.usageStatus] || item.usageStatus}</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }}
-      accessibilityLabel={(expanded ? 'Thu gọn' : 'Xem chi tiết') + ' chuyến ' + item.tripCode}
+      accessibilityLabel={(expanded ? 'Thu gọn' : 'Xem chi tiết') + ' chuyến ' + item.routeName + ', ' + formatCalendarDate(item.date) + ' ' + item.time.slice(0, 5)}
       onPress={() => setExpanded(value => !value)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 16 }}>
       <Text style={{ color: palette.text, fontWeight: '700' }}>{expanded ? 'Thu gọn ⌃' : 'Chi tiết ⌄'}</Text>
     </TouchableOpacity>
     {expanded ? <>
-      <Text selectable style={[styles.meta, { color: palette.muted }]}>{item.tripCode}</Text>
       <Text style={[styles.meta, { color: palette.text }]}>Xe: {item.vehicle}</Text>
       {item.startedAt ? <Text style={[styles.meta, { color: palette.muted }]}>Bắt đầu: {formatBookingTimestamp(item.startedAt)}</Text> : null}
       {item.completedAt ? <Text style={[styles.meta, { color: palette.muted }]}>Kết thúc: {formatBookingTimestamp(item.completedAt)}</Text> : null}

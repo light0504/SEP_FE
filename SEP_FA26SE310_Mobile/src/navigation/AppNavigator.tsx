@@ -19,19 +19,18 @@ type AppRoute = TabKey | 'trip-search' | 'notifications' | 'booking-plans';
 type LoginRoute = 'methods' | 'password';
 
 export function AppNavigator() {
-  const { isAuthenticated, signInDemo, signInWithPassword, trips, isDarkMode } = useAppContext();
+  const { isAuthenticated, signInWithGoogle, signInWithPassword, isDarkMode } = useAppContext();
   const [route, setRoute] = useState<AppRoute>('home');
   const [loginRoute, setLoginRoute] = useState<LoginRoute>('methods');
 
   if (!isAuthenticated) return (
     <SafeAreaView style={styles.safe}>
       {loginRoute === 'methods'
-        ? <LoginScreen onSignIn={(nextRole) => { signInDemo(nextRole); setRoute('home'); }} onPasswordLogin={() => setLoginRoute('password')} />
+        ? <LoginScreen onSignIn={signInWithGoogle} onPasswordLogin={() => setLoginRoute('password')} />
         : <PasswordLoginScreen onBack={() => setLoginRoute('methods')} onSubmit={async (username, password) => { await signInWithPassword(username, password); setRoute('home'); }} />}
     </SafeAreaView>
   );
 
-  const hasBookings = trips.some((trip) => trip.status !== undefined);
   const subPage = route === 'trip-search' || route === 'notifications' || route === 'booking-plans';
   const tabRoute: TabKey = subPage ? 'home' : route as TabKey;
   return (
@@ -42,7 +41,7 @@ export function AppNavigator() {
       {route === 'trip-search' ? <TripSearchScreen onBack={() => setRoute('home')} /> : null}
       {route === 'notifications' ? <NotificationsScreen onBack={() => setRoute('home')} /> : null}
       {route === 'booking-plans' ? <BookingPlansScreen onBack={() => setRoute('home')} /> : null}
-      {!subPage ? <BottomTabBar activeTab={tabRoute} onChange={setRoute} showBookingsBadge={hasBookings} /> : null}
+      {!subPage ? <BottomTabBar activeTab={tabRoute} onChange={setRoute} /> : null}
     </SafeAreaView>
   );
 }

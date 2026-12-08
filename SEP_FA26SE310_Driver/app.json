@@ -12,8 +12,12 @@
     "android": {
       "package": "vn.fbus.driver",
       "adaptiveIcon": {
-        "backgroundColor": "#F5F7F4"
-      }
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./src/assets/logo.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       [
@@ -32,6 +36,12 @@
         }
       ]
     ],
-    "scheme": "fbus-driver"
+    "scheme": "fbus-driver",
+    "extra": {
+      "eas": {
+        "projectId": "cf7ae62c-5c85-4c47-95b2-017b8223cd18"
+      }
+    },
+    "icon": "./src/assets/logo.png"
   }
 }

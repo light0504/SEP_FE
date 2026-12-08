@@ -3,6 +3,9 @@ node_modules/
 .tools/
 target/
 data/
+# Source data must be included in Git and EAS builds.
+!**/src/data/
+!**/src/data/**
 
 # Build output and local caches
 dist/

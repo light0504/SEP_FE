@@ -35,7 +35,7 @@ function ReportCard({ item }: { item: CrewReport }) {
   const [expanded, setExpanded] = useState(false);
   return <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
     <View style={s.row}><Text style={[s.title, { color: p.text }]}>{item.routeName}</Text><Text style={{ color: p.muted }}>{reportStatuses[item.status]}</Text></View>
-    <Text style={[s.meta, { color: p.muted }]}>{item.departureAt ? formatBookingTimestamp(item.departureAt) : item.tripCode} · {item.vehicle}</Text>
+    <Text style={[s.meta, { color: p.muted }]}>{[item.departureAt ? formatBookingTimestamp(item.departureAt) : null, item.vehicle].filter(Boolean).join(' · ')}</Text>
     <Text style={[s.meta, { color: p.text }]}>{reportCategories.find(value => value.value === item.category)?.label}{item.cancellationRequested ? item.cancellationDecision === 'APPROVED' ? ' · Đã duyệt hủy' : item.cancellationDecision === 'DECLINED' ? ' · Từ chối hủy' : ' · Chờ duyệt hủy' : ''}</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)}
       style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: p.text, fontWeight: '700' }}>{expanded ? 'Thu gọn ⌃' : 'Chi tiết ⌄'}</Text></TouchableOpacity>

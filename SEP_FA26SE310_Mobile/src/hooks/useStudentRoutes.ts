@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { demoStudentRoutes } from '../data/demoStudentRoutes';
 import { getStudentRoutes, getStudentStops } from '../services/studentRouteService';
 import type { StudentRoute, StudentStop } from '../types/studentRoutes';
 
 export function useStudentRoutes() {
   const { authSession, apiGet } = useAppContext();
-  const isDemo = authSession === null;
   const [routes, setRoutes] = useState<StudentRoute[]>([]);
   const [routeId, setRouteId] = useState<number | null>(null);
   const [routesLoading, setRoutesLoading] = useState(true);
@@ -23,9 +21,10 @@ export function useStudentRoutes() {
     setRoutesError('');
     setRoutes([]);
     setRouteId(null);
+    if (!authSession) { setRoutesLoading(false); return () => controller.abort(); }
     const load = async () => {
       try {
-        const data = isDemo ? demoStudentRoutes : await getStudentRoutes(apiGet, controller.signal);
+        const data = await getStudentRoutes(apiGet, controller.signal);
         if (controller.signal.aborted) return;
         setRoutes(data);
         setRouteId(data[0]?.routeId ?? null);
@@ -37,18 +36,18 @@ export function useStudentRoutes() {
     };
     void load();
     return () => controller.abort();
-  }, [apiGet, isDemo, routesAttempt]);
+  }, [apiGet, !!authSession, routesAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
-    if (routeId === null) {
+    if (routeId === null || !authSession) {
       setStopState({ routeId: null, data: [], loading: false, error: '' });
       return () => controller.abort();
     }
     setStopState({ routeId, data: [], loading: true, error: '' });
     const load = async () => {
       try {
-        const data = isDemo ? demoStudentRoutes[0].stops : await getStudentStops(apiGet, routeId, controller.signal);
+        const data = await getStudentStops(apiGet, routeId, controller.signal);
         if (!controller.signal.aborted) setStopState({ routeId, data, loading: false, error: '' });
       } catch (error) {
         if (!controller.signal.aborted) setStopState({
@@ -59,10 +58,10 @@ export function useStudentRoutes() {
     };
     void load();
     return () => controller.abort();
-  }, [apiGet, isDemo, routeId, stopsAttempt]);
+  }, [apiGet, !!authSession, routeId, stopsAttempt]);
 
   return {
-    isDemo, routes, routeId, selectRoute: setRouteId, routesLoading, routesError,
+    routes, routeId, selectRoute: setRouteId, routesLoading, routesError,
     stops: stopState.routeId === routeId ? stopState.data : [],
     stopsLoading: routeId !== null && (stopState.routeId !== routeId || stopState.loading),
     stopsError: stopState.routeId === routeId ? stopState.error : '',

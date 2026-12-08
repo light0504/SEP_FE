@@ -50,7 +50,7 @@ export function CrewQrDisplayScreen({detail,onBack,onUpdated}:{detail:CrewDetail
   return <View style={[s.screen,{backgroundColor:p.background}]}>
     <View style={[s.row,{padding:16,backgroundColor:p.surface}]}><TouchableOpacity accessibilityRole="button" onPress={onBack} style={{padding:8}}><Text style={{color:p.text}}>‹ Hành khách</Text></TouchableOpacity><Text style={[s.title,{color:p.text}]}>QR cho hành khách</Text></View>
     <ScrollView contentContainerStyle={[s.content,{alignItems:'center'}]}>
-      <Text style={[s.title,{color:p.text}]}>{detail.trip.routeName}</Text><Text style={[s.meta,{color:p.muted}]}>{detail.trip.tripCode}</Text>
+      <Text style={[s.title,{color:p.text}]}>{detail.trip.routeName}</Text>
       {stop?<Text style={[s.title,{color:p.text}]}>{stop.name}</Text>:null}
       {!active?<Text style={[s.meta,{color:p.muted}]}>Mở ứng dụng để hiển thị QR.</Text>:!allowed?<Text style={[s.meta,{color:p.text}]}>Check-in đã đóng.</Text>:error||statusError?<View style={{alignSelf:'stretch',gap:12}}><Text accessibilityRole="alert" style={s.error}>{error||statusError}</Text><ScheduleButton title="Thử lại" onPress={()=>setAttempt(value=>value+1)}/></View>:loading?<ActivityIndicator style={{padding:60}}/>:ticket&&ticket.stopPosition===position&&seconds>0?<>
         <View accessible accessibilityLabel="QR cho hành khách quét" style={{backgroundColor:'#fff',padding:16,borderRadius:14,marginTop:12}}><QRCode value={ticket.qrCode} size={Math.min(260,Math.max(140,width-104))} color="#000" backgroundColor="#fff" quietZone={12} ecl="M"/></View>

@@ -1,0 +1,14 @@
+{
+    "build": {
+        "preview": {
+            "distribution": "internal",
+            "env": {
+                "EXPO_PUBLIC_API_BASE_URL": "https://capstoneproject-be-6cn5.onrender.com/api",
+                "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "758081811512-avbrf30htosfnomlge58fotltum5668h.apps.googleusercontent.com"
+            },
+            "android": {
+                "buildType": "apk"
+            }
+        }
+    }
+}

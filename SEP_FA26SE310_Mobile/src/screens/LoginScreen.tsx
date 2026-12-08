@@ -1,11 +1,26 @@
-import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { prepareGoogleSignIn } from '../services/googleSignIn';
+import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../theme/colors';
-import { AppRole } from '../types';
 
-interface Props { onSignIn: (role: AppRole) => void; onPasswordLogin: () => void }
+interface Props { onSignIn: () => Promise<void>; onPasswordLogin: () => void }
 
-export function LoginScreen({ onSignIn, onPasswordLogin }: Props) {
+export function LoginScreen({ onSignIn }: Props) {
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    void prepareGoogleSignIn().catch(() => undefined);
+    return () => { mounted.current = false; };
+  }, []);
+  const signIn = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true);
+    try { await onSignIn(); }
+    catch (error) { if (mounted.current) Alert.alert('Không thể đăng nhập', error instanceof Error ? error.message : 'Vui lòng thử lại.'); }
+    finally { busyRef.current = false; if (mounted.current) setBusy(false); }
+  };
 
   return (
     <View style={styles.screen}>
@@ -18,7 +33,7 @@ export function LoginScreen({ onSignIn, onPasswordLogin }: Props) {
         <View style={styles.identity}>
           <Image source={require('../assets/logo.png')} style={styles.logoPlaceholder} resizeMode="contain" accessibilityLabel="FPT University logo" />
           <Text style={styles.universityName}>FPT University</Text>
-          <Text style={styles.productName}>Fbus Passenger</Text>
+          <Text style={styles.productName}>FBus</Text>
         </View>
       </View>
 
@@ -28,20 +43,13 @@ export function LoginScreen({ onSignIn, onPasswordLogin }: Props) {
 
           <View style={styles.divider} />
 
-          <TouchableOpacity accessibilityRole="button" onPress={() => onSignIn('student')} style={styles.googleButton}>
+          <TouchableOpacity accessibilityRole="button" disabled={busy} accessibilityState={{ busy }} onPress={() => { void signIn(); }} style={styles.googleButton}>
             <View style={styles.googleIcon}><Text style={styles.googleG}>G</Text></View>
-            <Text style={styles.googleText}>Sign in with Google</Text>
+            <Text style={styles.googleText}>{busy ? 'Đang đăng nhập…' : 'Sign in with Google'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity accessibilityRole="button" onPress={() => onSignIn('student')} style={styles.feidButton}>
-            <View style={styles.feidIcon}><Text style={styles.feidIconText}>FE</Text></View>
-            <Text style={styles.feidText}>Sign in with FEID</Text>
-          </TouchableOpacity>
-          <View style={styles.accountDivider}><View style={styles.accountDividerLine}/><Text style={styles.accountDividerText}>HOẶC</Text><View style={styles.accountDividerLine}/></View>
-          <TouchableOpacity accessibilityRole="button" onPress={onPasswordLogin} style={styles.passwordLoginLink}>
-            <Text style={styles.passwordLoginText}>Tài khoản / mật khẩu</Text>
-          </TouchableOpacity>
-          <Text style={styles.demoNote}>Google / FEID · Demo</Text>
+
+
         </ScrollView>
       </View>
     </View>
@@ -67,14 +75,9 @@ const styles = StyleSheet.create({
   googleIcon: { width: 62, height: '100%', backgroundColor: '#4285F4', alignItems: 'center', justifyContent: 'center' },
   googleG: { color: colors.white, fontSize: 23, fontWeight: '800' },
   googleText: { flex: 1, textAlign: 'center', color: '#343A40', fontSize: 15, fontWeight: '700', marginRight: 58 },
-  feidButton: { height: 65, borderRadius: 20, backgroundColor: '#F39800', flexDirection: 'row', alignItems: 'center', overflow: 'hidden', marginTop: 15 },
-  feidIcon: { width: 62, height: '100%', backgroundColor: '#D98200', alignItems: 'center', justifyContent: 'center' },
-  feidIconText: { color: colors.white, fontSize: 15, fontWeight: '800' },
-  feidText: { flex: 1, textAlign: 'center', color: colors.white, fontSize: 15, fontWeight: '700', marginRight: 58 },
   accountDivider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 5 },
   accountDividerLine: { height: 1, backgroundColor: '#ECEFF1', flex: 1 },
   accountDividerText: { color: '#A0A8AF', fontSize: 9, fontWeight: '700' },
   passwordLoginLink: { alignItems: 'center', flexWrap: 'wrap', paddingTop: 13, paddingBottom: 4 },
   passwordLoginText: { color: '#1976B9', fontSize: 11, fontWeight: '800', marginTop: 4, textAlign: 'center' },
-  demoNote: { textAlign: 'center', color: '#A0A8AF', fontSize: 10, marginTop: 10 },
 });

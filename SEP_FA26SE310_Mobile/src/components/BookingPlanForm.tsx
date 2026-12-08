@@ -47,7 +47,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể đặt lịch.'); }
     finally { busyRef.current = false; setBusy(false); onBusy(false); }
   }
-  return <View><Text style={[styles.meta,{color:palette.muted}]}>{semester?.name} · {semester?.startDate} – {semester?.endDate}</Text>
+  return <View>
     <ScheduleSelect label="Tuyến xe *" value={routeId === null ? '' : String(routeId)} options={routes.map(route => ({ value: String(route.routeId), label: route.name }))} disabled={busy || routesLoading} onChange={value => selectRoute(Number(value))} />
     {routesLoading || stopsLoading ? <ActivityIndicator /> : null}
     {routesError ? <View><Text style={styles.error}>{routesError}</Text><ScheduleButton title="Tải lại tuyến" secondary onPress={retryRoutes} disabled={busy} /></View> : null}
@@ -69,8 +69,7 @@ export function BookingPlanForm({ onSaved, onBusy }: { onSaved: (plan: BookingPl
     <ScheduleButton title={busy ? 'Đang xử lý…' : 'Xem trước'} disabled={!valid || busy} onPress={() => { void run(false); }} />
     {preview ? <View style={{ marginTop: 18, gap: 10 }}>
       <Text style={[styles.title, { color: palette.text }]}>{preview.availableCount}/{preview.totalDates} ngày có ghế</Text>
-      <Text style={[styles.meta, { color: palette.muted }]}>Tự chọn một ghế trống cho mỗi ngày có chuyến. Ngày còn thiếu có thể đặt bổ sung sau.</Text>
-      {missingCount > 0 ? <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}><View style={styles.row}><Text style={[styles.meta, { color: palette.text, flex: 1 }]}>Thêm wishlist cho {missingCount} ngày chưa có chuyến?</Text><Switch accessibilityLabel={'Thêm wishlist cho ' + missingCount + ' ngày chưa có chuyến'} value={wishlistMissingTrips} disabled={busy} onValueChange={setWishlistMissingTrips} trackColor={{ true: colors.green }} /></View><Text style={[styles.meta, { color: palette.muted }]}>Wishlist ghi nhận nhu cầu, chưa giữ ghế.</Text></View> : null}
+      {missingCount > 0 ? <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}><View style={styles.row}><Text style={[styles.meta, { color: palette.text, flex: 1 }]}>Thêm wishlist cho {missingCount} ngày chưa có chuyến?</Text><Switch accessibilityLabel={'Thêm wishlist cho ' + missingCount + ' ngày chưa có chuyến'} value={wishlistMissingTrips} disabled={busy} onValueChange={setWishlistMissingTrips} trackColor={{ true: colors.green }} /></View></View> : null}
       {preview.days.map(day => <View key={day.date} style={[styles.row, { paddingVertical: 9, borderBottomWidth: 1, borderColor: palette.border }]}><Text style={{ color: palette.text }}>{formatCalendarDate(day.date)}</Text><Text style={{ color: palette.muted,flex:1,textAlign:'right' }}>{day.time ? day.time.slice(0, 5) + ' · ' : ''}{planStatus[day.status]}</Text></View>)}
       <ScheduleButton title={busy ? 'Đang lưu…' : 'Xác nhận lịch'} disabled={busy || !valid} onPress={() => { void run(true); }} />
     </View> : null}

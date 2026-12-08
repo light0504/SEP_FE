@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
 import { TripCard } from '../components/TripCard';
@@ -22,9 +22,9 @@ interface PickerOption { value: string; label: string; description?: string }
 interface Props { onBack: () => void }
 
 export function TripSearchScreen({ onBack }: Props) {
-  const { trips, reserve, isDarkMode, apiGet } = useAppContext();
+  const { isDarkMode, apiGet } = useAppContext();
   const {
-    isDemo, routes, routeId, selectRoute, routesLoading, routesError,
+    routes, routeId, selectRoute, routesLoading, routesError,
     stops, stopsLoading, stopsError, retryRoutes, retryStops,
   } = useStudentRoutes();
   const [origin, setOrigin] = useState('');
@@ -48,14 +48,9 @@ export function TripSearchScreen({ onBack }: Props) {
   const school=useAcademicSlots(travelDate);
   const slotLabel=school.slots.find(s=>String(s.slot)===slot)?.label??(slot?'Slot '+slot:'');
   useEffect(()=>{if(slot&&!school.loading&&!school.slots.some(s=>String(s.slot)===slot))setSlot('')},[travelDate,slot,school.loading,school.slots.map(s=>s.slot).join(',')]);
-  const validDirection = isDemo || stops.findIndex(stop => String(stop.stopId) === destination) > stops.findIndex(stop => String(stop.stopId) === origin);
+  const validDirection = stops.findIndex(stop => String(stop.stopId) === destination) > stops.findIndex(stop => String(stop.stopId) === origin);
   const requiredComplete = Boolean(selectedRoute && originStop && destinationStop && isBookableDate(travelDate, today) && origin !== destination && validDirection
     && !routesLoading && !stopsLoading && !routesError && !stopsError&&!school.loading&&!school.error);
-  const results = useMemo(() => hasSearched && isDemo ? trips.filter((trip) => trip.from === originStop?.name
-    && trip.to === destinationStop?.name
-    && trip.date === travelDate
-    && (!slot || trip.slot === Number(slot))) : [], [destinationStop?.name, hasSearched, isDemo, originStop?.name, slot, travelDate, trips]);
-
   useEffect(() => {
     setOrigin('');
     setDestination('');
@@ -88,8 +83,8 @@ export function TripSearchScreen({ onBack }: Props) {
       : 'Chọn slot';
   const stopOptions = stops.map((stop) => ({ value: String(stop.stopId), label: stop.name, description: stop.address }));
   const pickerOptions: PickerOption[] = picker === 'route' ? routes.map((route) => ({ value: String(route.routeId), label: route.name, description: route.routeCode }))
-    : picker === 'origin' ? (isDemo ? stopOptions : stopOptions.slice(0, -1))
-    : picker === 'destination' ? stopOptions.filter((stop, index) => stop.value !== origin && (isDemo || index > stops.findIndex(point => String(point.stopId) === origin)))
+    : picker === 'origin' ? stopOptions.slice(0, -1)
+    : picker === 'destination' ? stopOptions.filter((stop, index) => stop.value !== origin && index > stops.findIndex(point => String(point.stopId) === origin))
       : school.slots.map(s=>({value:String(s.slot),label:s.label}));
   const selectedValue = picker === 'route' ? (routeId === null ? '' : String(routeId))
     : picker === 'origin' ? origin
@@ -103,7 +98,7 @@ export function TripSearchScreen({ onBack }: Props) {
     }
     if (picker === 'origin') {
       setOrigin(value);
-      if (value === destination || (!isDemo && stops.findIndex(stop => String(stop.stopId) === value) >= stops.findIndex(stop => String(stop.stopId) === destination))) setDestination('');
+      if (value === destination || stops.findIndex(stop => String(stop.stopId) === value) >= stops.findIndex(stop => String(stop.stopId) === destination)) setDestination('');
     }
     if (picker === 'destination') setDestination(value);
     if (picker === 'date') {
@@ -129,7 +124,7 @@ export function TripSearchScreen({ onBack }: Props) {
     }
     setHasSearched(true);
     setIsSearchCollapsed(true);
-    if (isDemo || !originStop || !destinationStop || !selectedRoute) return;
+    if (!originStop || !destinationStop || !selectedRoute) return;
     searchController.current?.abort();
     const controller = new AbortController();
     searchController.current = controller;
@@ -161,13 +156,6 @@ export function TripSearchScreen({ onBack }: Props) {
   if (bookingTrip && boarding && alighting) return <SeatBookingScreen trip={bookingTrip} boarding={boarding} alighting={alighting}
     onBack={() => setBookingTrip(null)} onBooked={() => { setBookingTrip(null); void handleSearch(); }} />;
 
-  const handleReserve = (tripId: string) => {
-    const result = reserve(tripId);
-    if (result === 'booked') Alert.alert('Đặt chỗ thành công');
-    else if (result === 'waitlist') Alert.alert('Đã vào danh sách chờ');
-    else if (result === 'already-reserved') Alert.alert('Đã đăng ký chuyến này');
-  };
-
   return (
     <View style={[styles.screen, isDarkMode && { backgroundColor: darkPalette.background }]}>
       <SubPageHeader title="Tìm chuyến xe" onBack={onBack} />
@@ -183,12 +171,11 @@ export function TripSearchScreen({ onBack }: Props) {
             >
               <View style={styles.summaryCopy}>
                 <Text numberOfLines={1} style={[styles.summaryRoute, isDarkMode && { color: darkPalette.text }]}>{originStop?.name} → {destinationStop?.name}</Text>
-                <Text style={[styles.summaryDate, isDarkMode && { color: darkPalette.muted }]}>{formatCalendarDate(travelDate)} · {slotLabel || 'Tất cả slot'}{isDemo ? ' · Demo' : ''}</Text>
+                <Text style={[styles.summaryDate, isDarkMode && { color: darkPalette.muted }]}>{formatCalendarDate(travelDate)} · {slotLabel || 'Tất cả slot'}</Text>
               </View>
               <Text style={[styles.editSearch, isDarkMode && { color: darkPalette.text }]}>Sửa</Text>
             </TouchableOpacity>
           ) : <>
-            {isDemo ? <Text style={[styles.infoNote, isDarkMode && { color: darkPalette.muted }]}>Demo</Text> : null}
             <SelectField label="Tuyến xe" required value={selectedRoute?.name || ''} placeholder={routesLoading ? 'Đang tải tuyến xe...' : 'Chọn tuyến xe'} disabled={routesLoading || routes.length === 0} isDarkMode={isDarkMode} onPress={() => setPicker('route')} />
             {routesLoading ? <View style={styles.loadingRow}><ActivityIndicator color={colors.green} /><Text style={[styles.loadingText, isDarkMode && { color: darkPalette.muted }]}>Đang tải tuyến xe...</Text></View> : null}
             {routesError ? <LoadError message={routesError} onRetry={retryRoutes} isDarkMode={isDarkMode} /> : null}
@@ -210,7 +197,7 @@ export function TripSearchScreen({ onBack }: Props) {
         </View>
 
         <View style={styles.resultsContent}>
-          {hasSearched && !isDemo ? searchLoading ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><ActivityIndicator color={colors.green} /><Text style={[styles.emptyText, isDarkMode && { color: darkPalette.muted }]}>Đang tìm chuyến…</Text></View>
+          {hasSearched ? searchLoading ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><ActivityIndicator color={colors.green} /><Text style={[styles.emptyText, isDarkMode && { color: darkPalette.muted }]}>Đang tìm chuyến…</Text></View>
             : searchError ? <LoadError message={searchError} onRetry={() => { void handleSearch(); }} isDarkMode={isDarkMode} />
             : <View style={styles.results}>
               <View style={styles.resultsHeading}><Text style={[styles.resultsTitle, isDarkMode && { color: darkPalette.text }]}>Chuyến xe</Text><Text style={[styles.resultsCount, isDarkMode && { color: darkPalette.muted }]}>{liveTrips.length} chuyến</Text></View>
@@ -226,13 +213,6 @@ export function TripSearchScreen({ onBack }: Props) {
               {!liveTrips.length ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Không tìm thấy chuyến phù hợp</Text></View> : null}
               {selectedRoute && originStop && destinationStop ? <SlotWishlistActions key={[routeId, origin, destination, travelDate, slot, liveTrips.map(trip => trip.tripId + ':' + trip.availableSeats).join(',')].join('/')} trips={liveTrips} selectedSlot={slot ? Number(slot) : undefined} routeId={selectedRoute.routeId} boardingStopId={originStop.stopId} alightingStopId={destinationStop.stopId} date={travelDate} /> : null}
             </View> : null}
-          {hasSearched && isDemo ? (
-            <View style={styles.results}>
-              <View style={styles.resultsHeading}><Text style={[styles.resultsTitle, isDarkMode && { color: darkPalette.text }]}>Kết quả chuyến xe</Text><Text style={[styles.resultsCount, isDarkMode && { color: darkPalette.muted }]}>{results.length} chuyến</Text></View>
-              {results.map((trip) => <TripCard key={trip.id} trip={trip} action={() => handleReserve(trip.id)} />)}
-              {results.length === 0 ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={styles.emptyIcon}>⌕</Text><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Không tìm thấy chuyến phù hợp</Text></View> : null}
-            </View>
-          ) : null}
         </View>
       </ScrollView>
 

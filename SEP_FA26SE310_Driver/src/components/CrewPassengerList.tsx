@@ -36,7 +36,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, serverClockO
   const rows = passengers.filter(passenger =>
     (stop === 'all' || String(passenger.boardingPosition) === stop || String(passenger.alightingPosition) === stop)
     && (status === 'all' || passenger.status === status)
-    && [passenger.fullName, passenger.email, passenger.studentCode, passenger.seatCode, passenger.bookingCode]
+    && [passenger.fullName, passenger.studentCode, passenger.seatCode]
       .some(value => value?.toLowerCase().includes(search)),
   );
   const selected = passengers.find(passenger => passenger.bookingId === selectedId);
@@ -63,7 +63,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, serverClockO
 
   return <>
     <View style={styles.searchRow}>
-      <TextInput accessibilityLabel="Tìm hành khách" placeholder="Tên, MSSV, email hoặc ghế" placeholderTextColor={palette.muted}
+      <TextInput accessibilityLabel="Tìm hành khách" placeholder="Tên, MSSV hoặc ghế" placeholderTextColor={palette.muted}
         editable={!busy} value={query} onChangeText={setQuery} style={[s.control, styles.search, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bộ lọc hành khách" accessibilityState={{ expanded: filtersOpen, selected: filtersActive, disabled: busy }}
         disabled={busy} onPress={() => setFiltersOpen(value => !value)} style={[styles.filter, { borderColor: palette.border, backgroundColor: palette.surface }]}>
