@@ -76,7 +76,7 @@ function pushPath(path: string) {
 
 export default function App() {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(() => readStoredSession())
-  const sessionRef = useRef<AdminSession | null>(null)
+  const sessionRef = useRef<AdminSession | null>(adminSession)
   const refreshRef = useRef<Promise<AdminSession> | null>(null)
   const signingOutRef = useRef(false)
   const [isSigningOut, setIsSigningOut] = useState(false)

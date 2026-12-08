@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, type AdminDownload, type AdminGet, type AdminWrite } from '../services/apiClient'
 import Modal from '../components/Modal'
 import UserCreateForm from '../components/UserCreateForm'
-import BookingPriorityPanel from '../components/BookingPriorityPanel'
-import {priorityLabels,type PriorityGroup} from '../types/bookingPriority'
-import EmailAccessPanel from '../components/EmailAccessPanel'
+import type { PriorityGroup } from '../types/bookingPriority'
 import '../styles/emailAccess.css'
 import '../styles/operations.css'
 import { getAdminUsers } from '../services/adminUserService'
@@ -12,10 +10,11 @@ import type { AdminUsersPage } from '../types/adminUsers'
 import type { AdminUser } from '../types/adminUsers'
 import AccountExcelImport from '../components/AccountExcelImport'
 
+const priorityLevels: Record<PriorityGroup, number> = { STAFF: 1, STUDENT: 2, REGULAR: 3 }
+
 const roleLabels: Record<string, string> = { ADMIN: 'Quản trị viên', STUDENT: 'Học sinh', DRIVER: 'Tài xế', LECTURER: 'Giảng viên' }
 
 export default function UsersPage({ request, write, download }: { request: AdminGet; write: AdminWrite; download: AdminDownload }) {
-  const [view, setView] = useState<'accounts' | 'emails' | 'priority'>('accounts')
   const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(0)
@@ -30,7 +29,6 @@ export default function UsersPage({ request, write, download }: { request: Admin
   const [savingRole, setSavingRole] = useState(false)
 
   useEffect(() => {
-    if (view !== 'accounts') return
     const controller = new AbortController()
     setLoading(true)
     setError('')
@@ -55,7 +53,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
     }
     void load()
     return () => controller.abort()
-  }, [request, page, size, attempt, view])
+  }, [request, page, size, attempt])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -96,13 +94,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
     }
   }
 
-  return <>
-    <div className="users-view-switch" role="group" aria-label="Quản lý người dùng">
-      <button type="button" aria-pressed={view === 'accounts'} onClick={() => setView('accounts')}>Tài khoản</button>
-      <button type="button" aria-pressed={view === 'emails'} onClick={() => setView('emails')}>Email được phép</button>
-      <button type="button" aria-pressed={view === 'priority'} onClick={() => setView('priority')}>Ưu tiên đặt chỗ</button>
-    </div>
-    {view === 'priority' ? <BookingPriorityPanel request={request} write={write} download={download}/> : view === 'emails' ? <EmailAccessPanel request={request} write={write} download={download} /> : <section className="panel table-panel users-panel" aria-busy={loading}>
+  return <section className="panel table-panel users-panel" aria-busy={loading}>
     <div className="panel-heading table-heading users-heading">
       <h2>Danh sách người dùng</h2>
       <div className="users-actions"><button className="secondary-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><AccountExcelImport write={write} download={download} onImported={() => setAttempt(value => value + 1)} /><button className="primary-button" onClick={() => setCreating(true)}>Tạo tài khoản</button></div>
@@ -117,21 +109,18 @@ export default function UsersPage({ request, write, download }: { request: Admin
       <p>{error}</p>
       <button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
     </div> : <>
-      <div className="table-scroll"><table className="users-table">
+      <div className="table-scroll"><table className="users-table users-accounts-table">
         <caption className="users-sr-only">Danh sách người dùng hệ thống Fbus</caption>
-        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL / MÃ HỌC SINH</th><th scope="col">ĐIỆN THOẠI</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">XÁC MINH EMAIL</th><th scope="col">TÀI KHOẢN</th><th scope="col">ĐIỂM ĐÓN ƯU TIÊN</th><th scope="col">NHÓM ĐẶT CHỖ</th><th scope="col">THAO TÁC</th></tr></thead>
+        <thead><tr><th scope="col">NGƯỜI DÙNG</th><th scope="col">EMAIL</th><th scope="col">MÃ SỐ</th><th scope="col">VAI TRÒ</th><th scope="col">TRẠNG THÁI</th><th scope="col">MỨC ƯU TIÊN</th><th scope="col">THAO TÁC</th></tr></thead>
         <tbody>{data?.content.length ? data.content.map(user => <tr key={user.userId}>
           <td><strong>{user.fullName || user.username}</strong><small>@{user.username} · ID {user.userId}</small></td>
-          <td>{user.email}<small>{user.studentCode || '—'}</small></td>
-          <td>{user.phone || '—'}</td>
+          <td>{user.email}</td>
+          <td>{user.studentCode || '—'}</td>
           <td>{user.role}</td>
-          <td><span className={`status ${user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.status === 'ACTIVE' ? 'Hoạt động' : user.status}</span></td>
-          <td>{user.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}</td>
-          <td><span className={user.locked ? 'users-locked' : ''}>{user.locked ? 'Đã khóa' : 'Không khóa'}</span></td>
-          <td>{user.preferredStopId === null ? '—' : `ID ${user.preferredStopId}`}</td>
-          <td>{priorityLabels[(user.bookingGroup||'REGULAR') as PriorityGroup]}</td>
+          <td><span className={`status ${!user.locked && user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.locked ? 'Đã khóa' : user.status === 'ACTIVE' ? 'Hoạt động' : user.status === 'DISABLED' ? 'Vô hiệu hóa' : user.status}</span></td>
+          <td>{priorityLevels[(user.bookingGroup || 'REGULAR') as PriorityGroup] ?? '—'}</td>
           <td><button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button></td>
-        </tr>) : <tr><td className="empty-state" colSpan={10}>Chưa có người dùng nào.</td></tr>}</tbody>
+        </tr>) : <tr><td className="empty-state" colSpan={7}>Chưa có người dùng nào.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination">
         <span aria-live="polite">Hiển thị {start}–{end} / {totalElements} người dùng</span>
@@ -157,6 +146,5 @@ export default function UsersPage({ request, write, download }: { request: Admin
         <button type="button" className="primary-button" disabled={savingRole || !selectedRole || selectedRole === editingUser.role} onClick={() => void updateRole()}>{savingRole ? 'Đang lưu…' : 'Lưu vai trò'}</button>
       </div>
     </Modal> : null}
-  </section>}
-  </>
+  </section>
 }

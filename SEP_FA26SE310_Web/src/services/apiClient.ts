@@ -1,3 +1,4 @@
+import { createReadScheduler } from './readScheduler'
 import type { AdminSession } from './auth'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || 'https://capstoneproject-be-6cn5.onrender.com/api').replace(/\/$/, '')
@@ -21,7 +22,7 @@ async function get<T>(path: string, accessToken: string, signal?: AbortSignal, m
   const abort = () => controller.abort()
   if (signal?.aborted) controller.abort()
   signal?.addEventListener('abort', abort)
-  const timeout = setTimeout(abort, 60_000)
+  const timeout = setTimeout(abort, method === 'GET' ? 90_000 : 60_000)
   const multipart = body instanceof FormData
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -68,7 +69,15 @@ function createAdminRequest(getSession: () => AdminSession | null, refreshSessio
 
 export function createAdminGet(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminGet {
   const request = createAdminRequest(getSession, refreshSession)
-  return <T>(path: string, signal?: AbortSignal) => request<T>(path, signal)
+  const schedule = createReadScheduler(2)
+  return <T>(path: string, signal?: AbortSignal) => {
+    const sessionKey = getSession()?.refreshToken
+    if (!sessionKey) return Promise.reject(new Error('Vui lòng đăng nhập quản trị.'))
+    return schedule<T>(sessionKey + ':' + path, sharedSignal => {
+      if (getSession()?.refreshToken !== sessionKey) throw new Error('Phiên đăng nhập đã thay đổi.')
+      return request<T>(path, sharedSignal)
+    }, signal)
+  }
 }
 
 export function createAdminWrite(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminWrite {
