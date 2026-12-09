@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Page } from './types'
+import logo from './assets/logo.png'
 import OperationsPage from './pages/OperationsPage'
 import AdminLoginScreen from './AdminLoginScreen'
 import { loginAdmin, loginAdminGoogle, logoutAdmin, refreshAdminSession, type AdminSession } from './services/auth'
@@ -186,7 +187,7 @@ export default function App() {
 
   return <SemesterProvider request={apiGet}><div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
-      <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview'); pushPath(dashboardPath('overview')) }}><span className="brand-mark">S</span><span>Seat<span className="brand-light">Chain</span></span></a>
+      <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setPage('overview'); pushPath(dashboardPath('overview')) }}><img className="brand-logo" src={logo} alt="FPT University" /><span>Seat<span className="brand-light">Chain</span></span></a>
 
       <nav id="admin-navigation" aria-label="Điều hướng quản trị">{nav.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => { setPage(item.id); pushPath(dashboardPath(item.id)); setMobileNav(false) }}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
       <div className="sidebar-bottom">

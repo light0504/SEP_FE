@@ -1,0 +1,8 @@
+.brand-logo {
+  display: block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+}
