@@ -82,8 +82,9 @@ export async function loginWithPassword(username: string, password: string): Pro
   return sessionFromResponse(result);
 }
 
-export async function loginWithGoogleToken(idToken: string): Promise<AuthSession> {
-  return sessionFromResponse(await post('/google-login', { idToken }));
+export async function loginWithGoogleAccessToken(accessToken: string): Promise<AuthSession> {
+  // The existing BE/web contract accepts a Google access token in the idToken field.
+  return sessionFromResponse(await post('/google-login', { idToken: accessToken }));
 }
 
 function sessionFromResponse(result: ApiEnvelope): AuthSession {

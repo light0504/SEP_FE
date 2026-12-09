@@ -1,7 +1,7 @@
-import { getGoogleToken } from '../services/googleSignIn';
+import { getGoogleAccessToken } from '../services/googleSignIn';
 import React, { createContext, type PropsWithChildren, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { type AuthSession, loginWithGoogleToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
+import { type AuthSession, loginWithGoogleAccessToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
 import { type AuthenticatedGet, type AuthenticatedPut, createAuthenticatedGet, createAuthenticatedPut, createAuthenticatedPost } from '../services/apiClient';
 import type { UserProfile } from '../types';
 
@@ -63,9 +63,9 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const signInWithGoogle = useCallback(async () => {
     if (signingOutRef.current) throw new Error('Đang đăng xuất.');
-    const googleToken = await getGoogleToken();
+    const googleToken = await getGoogleAccessToken();
     if (!googleToken) return;
-    const session = await loginWithGoogleToken(googleToken);
+    const session = await loginWithGoogleAccessToken(googleToken);
     if (!session.roles.includes('DRIVER')) {
       await logoutCurrentDevice(session).catch(() => undefined);
       throw new Error('Tài khoản này không phải tài xế.');

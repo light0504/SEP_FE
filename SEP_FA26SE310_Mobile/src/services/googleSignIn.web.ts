@@ -20,7 +20,7 @@ export function prepareGoogleSignIn(): Promise<void> {
   return loading;
 }
 
-export async function getGoogleToken(): Promise<string | null> {
+export async function getGoogleAccessToken(): Promise<string | null> {
   const clientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim();
   if (!clientId) throw new Error('Chưa cấu hình Google Client ID.');
   await prepareGoogleSignIn();

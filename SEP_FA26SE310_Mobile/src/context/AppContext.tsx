@@ -1,11 +1,11 @@
-import { getGoogleToken } from '../services/googleSignIn';
+import { getGoogleAccessToken } from '../services/googleSignIn';
 import React, { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import type { NotificationVersion } from '../types/notifications';
 import { getTodayDate } from '../utils/calendarDate';
 import type { Semester } from '../types/semester';
 import { Alert } from 'react-native';
-import { AuthSession, loginWithGoogleToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
+import { AuthSession, loginWithGoogleAccessToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
 import { AuthenticatedGet, AuthenticatedPut, createAuthenticatedGet, createAuthenticatedPut, createAuthenticatedPost } from '../services/apiClient';
 import { updatePreferredStop } from '../services/studentProfileService';
 import type { StudentStop } from '../types/studentRoutes';
@@ -154,9 +154,9 @@ export function AppProvider({ children }: PropsWithChildren) {
     isSigningOut,
     signInWithGoogle: async () => {
       if (signingOutRef.current) throw new Error('Đang đăng xuất.');
-      const googleToken = await getGoogleToken();
+      const googleToken = await getGoogleAccessToken();
       if (!googleToken) return;
-      const session = await loginWithGoogleToken(googleToken);
+      const session = await loginWithGoogleAccessToken(googleToken);
       if (!session.roles.some(role => role === 'STUDENT' || role === 'LECTURER')) {
         await logoutCurrentDevice(session).catch(() => undefined);
         throw new Error('Tài khoản này không phải hành khách.');
