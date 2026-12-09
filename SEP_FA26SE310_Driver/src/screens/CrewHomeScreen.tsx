@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { DashboardTile } from '../components/DashboardTile';
 import { DriverReportsScreen } from './DriverReportsScreen';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
@@ -23,6 +23,22 @@ export function CrewHomeScreen() {
   const to = page === 'home' || filter === 'today' ? today : addCalendarDays(today, 30);
   const { data, loading, error, reload } = useCrewData<CrewTrip[]>('/staff/schedule?from=' + today + '&to=' + to);
   const refresh = reload;
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (selected !== null) {
+        setSelected(null);
+        refresh();
+        return true;
+      }
+      if (page !== 'home') {
+        setPage('home');
+        return true;
+      }
+      BackHandler.exitApp();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [page, refresh, selected]);
   if (page === 'reports') return <DriverReportsScreen onBack={() => setPage('home')} />;
   if (page === 'history') return <DriverHistoryScreen onBack={() => setPage('home')} />;
   if (selected !== null) return <CrewTripScreen key={selected} tripId={selected} initialSection="trip" onBack={() => { setSelected(null); refresh(); }} />;

@@ -1,12 +1,14 @@
 import { getGoogleAccessToken } from '../services/googleSignIn';
-import React, { createContext, type PropsWithChildren, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { type AuthSession, loginWithGoogleAccessToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
+import { clearAuthSession, loadAuthSession, saveAuthSession } from '../services/sessionStorage';
 import { type AuthenticatedGet, type AuthenticatedPut, createAuthenticatedGet, createAuthenticatedPut, createAuthenticatedPost } from '../services/apiClient';
 import type { UserProfile } from '../types';
 
 interface AppContextValue {
   isAuthenticated: boolean;
+  isSessionReady: boolean;
   role: 'driver';
   isDarkMode: boolean;
   profile: UserProfile;
@@ -26,6 +28,7 @@ const emptyProfile = { name: '', email: '' };
 
 export function AppProvider({ children }: PropsWithChildren) {
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [isSessionReady, setIsSessionReady] = useState(false);
   const [profile, setProfile] = useState<UserProfile>(emptyProfile);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -33,22 +36,49 @@ export function AppProvider({ children }: PropsWithChildren) {
   const renewalRef = useRef<Promise<AuthSession> | null>(null);
   const signingOutRef = useRef(false);
 
-  const applySession = useCallback((session: AuthSession, fallbackEmail = '') => {
+  const applySession = useCallback(async (session: AuthSession, fallbackEmail = '') => {
     if (!session.roles.includes('DRIVER')) throw new Error('Tài khoản này không phải tài xế.');
+    await saveAuthSession(session);
+    if (signingOutRef.current) throw new Error('Đang đăng xuất.');
     sessionRef.current = session;
     setAuthSession(session);
     setProfile({ name: session.fullName || 'Tài xế', email: session.email || fallbackEmail });
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const restoreSession = async () => {
+      try {
+        const saved = await loadAuthSession();
+        if (saved) {
+          const refreshed = await refreshAuthSession(saved.refreshToken);
+          const session = {
+            ...refreshed,
+            fullName: refreshed.fullName || saved.fullName,
+            email: refreshed.email || saved.email,
+            roles: refreshed.roles.length ? refreshed.roles : saved.roles,
+          };
+          if (active) await applySession(session);
+        }
+      } catch {
+        await clearAuthSession().catch(() => undefined);
+      } finally {
+        if (active) setIsSessionReady(true);
+      }
+    };
+    void restoreSession();
+    return () => { active = false; };
+  }, [applySession]);
 
   const refreshSession = useCallback((): Promise<AuthSession> => {
     if (signingOutRef.current) return Promise.reject(new Error('Đang đăng xuất.'));
     const current = sessionRef.current;
     if (!current?.refreshToken) return Promise.reject(new Error('Vui lòng đăng nhập lại.'));
     if (renewalRef.current) return renewalRef.current;
-    const renewal = refreshAuthSession(current.refreshToken).then(session => {
+    const renewal = refreshAuthSession(current.refreshToken).then(async session => {
       if (sessionRef.current !== current) throw new Error('Phiên đăng nhập đã thay đổi.');
       const updated = { ...session, fullName: session.fullName || current.fullName, email: session.email || current.email };
-      applySession(updated);
+      await applySession(updated);
       return updated;
     }).finally(() => {
       if (renewalRef.current === renewal) renewalRef.current = null;
@@ -70,7 +100,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       await logoutCurrentDevice(session).catch(() => undefined);
       throw new Error('Tài khoản này không phải tài xế.');
     }
-    applySession(session);
+    await applySession(session);
   }, [applySession]);
 
   const signInWithPassword = useCallback(async (username: string, password: string) => {
@@ -80,7 +110,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       await logoutCurrentDevice(session).catch(() => undefined);
       throw new Error('Tài khoản này không phải tài xế.');
     }
-    applySession(session, username.includes('@') ? username.trim() : '');
+    await applySession(session, username.includes('@') ? username.trim() : '');
   }, [applySession]);
 
   const signOut = useCallback(async () => {
@@ -99,6 +129,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       renewalRef.current = null;
       setAuthSession(null);
       setProfile(emptyProfile);
+      await clearAuthSession().catch(() => undefined);
       signingOutRef.current = false;
       setIsSigningOut(false);
     }
@@ -106,10 +137,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo<AppContextValue>(() => ({
-    isAuthenticated: authSession !== null, role: 'driver', isDarkMode, profile, authSession, isSigningOut,
+    isAuthenticated: authSession !== null, isSessionReady, role: 'driver', isDarkMode, profile, authSession, isSigningOut,
     signInWithGoogle, signInWithPassword, signOut, apiGet, apiPut, apiPost,
     toggleDarkMode: () => setIsDarkMode(current => !current),
-  }), [authSession, isDarkMode, profile, isSigningOut, signInWithGoogle, signInWithPassword, signOut, apiGet, apiPut, apiPost]);
+  }), [authSession, isSessionReady, isDarkMode, profile, isSigningOut, signInWithGoogle, signInWithPassword, signOut, apiGet, apiPut, apiPost]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { useAppContext } from '../context/AppContext';
@@ -19,9 +19,24 @@ type AppRoute = TabKey | 'trip-search' | 'notifications' | 'booking-plans';
 type LoginRoute = 'methods' | 'password';
 
 export function AppNavigator() {
-  const { isAuthenticated, signInWithGoogle, signInWithPassword, isDarkMode } = useAppContext();
+  const { isAuthenticated, isSessionReady, signInWithGoogle, signInWithPassword, isDarkMode } = useAppContext();
   const [route, setRoute] = useState<AppRoute>('home');
   const [loginRoute, setLoginRoute] = useState<LoginRoute>('methods');
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!isSessionReady || !isAuthenticated) return false;
+      if (route !== 'home') {
+        setRoute('home');
+        return true;
+      }
+      BackHandler.exitApp();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [isAuthenticated, isSessionReady, route]);
+
+  if (!isSessionReady) return <SafeAreaView style={styles.safe}><View style={styles.loading}><ActivityIndicator /></View></SafeAreaView>;
 
   if (!isAuthenticated) return (
     <SafeAreaView style={styles.safe}>
@@ -46,4 +61,4 @@ export function AppNavigator() {
   );
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.canvas } });
+const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.canvas }, loading: { flex: 1, alignItems: 'center', justifyContent: 'center' } });

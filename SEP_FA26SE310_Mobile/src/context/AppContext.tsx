@@ -6,6 +6,7 @@ import { getTodayDate } from '../utils/calendarDate';
 import type { Semester } from '../types/semester';
 import { Alert } from 'react-native';
 import { AuthSession, loginWithGoogleAccessToken, loginWithPassword, logoutCurrentDevice, refreshAuthSession } from '../services/authService';
+import { clearAuthSession, loadAuthSession, saveAuthSession } from '../services/sessionStorage';
 import { AuthenticatedGet, AuthenticatedPut, createAuthenticatedGet, createAuthenticatedPut, createAuthenticatedPost } from '../services/apiClient';
 import { updatePreferredStop } from '../services/studentProfileService';
 import type { StudentStop } from '../types/studentRoutes';
@@ -20,6 +21,7 @@ interface AppContextValue {
   semesterError: string;
   reloadSemesters: () => void;
   isAuthenticated: boolean;
+  isSessionReady: boolean;
   role: AppRole;
   isDarkMode: boolean;
   profile: UserProfile;
@@ -47,6 +49,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [semesterError,setSemesterError]=useState('');
   const [semesterAttempt,setSemesterAttempt]=useState(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isSessionReady, setIsSessionReady] = useState(false);
   const [role, setRole] = useState<AppRole>('student');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [profile, setProfile] = useState<UserProfile>(emptyProfile);
@@ -57,10 +60,12 @@ export function AppProvider({ children }: PropsWithChildren) {
   const sessionGenerationRef = useRef(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const applySession = useCallback((session: AuthSession, fallbackEmail = '') => {
+  const applySession = useCallback(async (session: AuthSession, fallbackEmail = '') => {
     const nextRole: AppRole | null = session.roles.includes('LECTURER') ? 'lecturer'
       : session.roles.includes('STUDENT') ? 'student' : null;
     if (!nextRole) throw new Error('Tài khoản này không phải hành khách.');
+    await saveAuthSession(session);
+    if (signingOutRef.current) throw new Error('Đang đăng xuất.');
     setRole(nextRole);
     setProfile((current) => ({
       ...current,
@@ -72,15 +77,40 @@ export function AppProvider({ children }: PropsWithChildren) {
     setIsAuthenticated(true);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const restoreSession = async () => {
+      try {
+        const saved = await loadAuthSession();
+        if (saved) {
+          const refreshed = await refreshAuthSession(saved.refreshToken);
+          const session = {
+            ...refreshed,
+            fullName: refreshed.fullName || saved.fullName,
+            email: refreshed.email || saved.email,
+            roles: refreshed.roles.length ? refreshed.roles : saved.roles,
+          };
+          if (active) await applySession(session);
+        }
+      } catch {
+        await clearAuthSession().catch(() => undefined);
+      } finally {
+        if (active) setIsSessionReady(true);
+      }
+    };
+    void restoreSession();
+    return () => { active = false; };
+  }, [applySession]);
+
   const refreshSession = useCallback((): Promise<AuthSession> => {
     if (signingOutRef.current) return Promise.reject(new Error('Đang đăng xuất. Vui lòng chờ.'));
     const current = sessionRef.current;
     if (!current?.refreshToken) return Promise.reject(new Error('Không tìm thấy refresh token. Vui lòng đăng nhập lại.'));
     if (renewalRef.current) return renewalRef.current;
-    const renewal = refreshAuthSession(current.refreshToken).then((session) => {
+    const renewal = refreshAuthSession(current.refreshToken).then(async (session) => {
       if (sessionRef.current !== current) throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng đăng nhập lại.');
       const merged = { ...session, fullName: session.fullName || current.fullName, email: session.email || current.email };
-      applySession(merged);
+      await applySession(merged);
       return merged;
     }).finally(() => {
       if (renewalRef.current === renewal) renewalRef.current = null;
@@ -136,6 +166,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       setIsAuthenticated(false);
       setProfile(emptyProfile);
       setRole('student');
+      await clearAuthSession().catch(() => undefined);
       signingOutRef.current = false;
       setIsSigningOut(false);
     }
@@ -145,6 +176,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const value = useMemo<AppContextValue>(() => ({
     semesters,semesterId,selectSemester:setSemesterId,semesterError,reloadSemesters:()=>setSemesterAttempt(value=>value+1),
     isAuthenticated,
+    isSessionReady,
     unreadNotificationCount,
     markNotificationsRead,
     role,
@@ -163,7 +195,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
       sessionGenerationRef.current += 1;
       setProfile({ ...emptyProfile });
-      applySession(session);
+      await applySession(session);
     },
     signInWithPassword: async (username, password) => {
       const session = await loginWithPassword(username, password);
@@ -173,7 +205,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
       sessionGenerationRef.current += 1;
       setProfile((current) => ({ ...current, preferredStop: '', preferredStopId: undefined }));
-      applySession(session, username);
+      await applySession(session, username);
     },
     refreshSession,
     apiGet,
@@ -183,7 +215,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     toggleDarkMode: () => setIsDarkMode((current) => !current),
     updateProfile: setProfile,
     savePreferredStop,
-  }), [unreadNotificationCount,markNotificationsRead,semesters,semesterId,semesterError,apiGet, apiPost, apiPut, applySession, authSession, isAuthenticated, isDarkMode, isSigningOut, profile, refreshSession, role, savePreferredStop, signOut]);
+  }), [unreadNotificationCount,markNotificationsRead,semesters,semesterId,semesterError,apiGet, apiPost, apiPut, applySession, authSession, isAuthenticated, isSessionReady, isDarkMode, isSigningOut, profile, refreshSession, role, savePreferredStop, signOut]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
