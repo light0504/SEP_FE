@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { getStudentRoutes, getStudentStops } from '../services/studentRouteService';
-import type { StudentRoute, StudentStop } from '../types/studentRoutes';
+import { getStudentRoutes } from '../services/studentRouteService';
+import type { StudentRoute } from '../types/studentRoutes';
 
 export function useStudentRoutes() {
   const { authSession, apiGet } = useAppContext();
@@ -10,62 +10,41 @@ export function useStudentRoutes() {
   const [routesLoading, setRoutesLoading] = useState(true);
   const [routesError, setRoutesError] = useState('');
   const [routesAttempt, setRoutesAttempt] = useState(0);
-  const [stopsAttempt, setStopsAttempt] = useState(0);
-  const [stopState, setStopState] = useState<{
-    routeId: number | null; data: StudentStop[]; loading: boolean; error: string;
-  }>({ routeId: null, data: [], loading: false, error: '' });
 
   useEffect(() => {
     const controller = new AbortController();
     setRoutesLoading(true);
     setRoutesError('');
-    setRoutes([]);
-    setRouteId(null);
-    if (!authSession) { setRoutesLoading(false); return () => controller.abort(); }
-    const load = async () => {
-      try {
-        const data = await getStudentRoutes(apiGet, controller.signal);
-        if (controller.signal.aborted) return;
-        setRoutes(data);
-        setRouteId(data[0]?.routeId ?? null);
-      } catch (error) {
-        if (!controller.signal.aborted) setRoutesError(error instanceof Error ? error.message : 'Không thể tải tuyến xe.');
-      } finally {
-        if (!controller.signal.aborted) setRoutesLoading(false);
-      }
-    };
-    void load();
+    if (!authSession) {
+      setRoutes([]);
+      setRouteId(null);
+      setRoutesLoading(false);
+      return () => controller.abort();
+    }
+    void getStudentRoutes(apiGet, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setRoutes(data);
+      setRouteId(current => data.some(route => route.routeId === current) ? current : data[0]?.routeId ?? null);
+    }).catch(error => {
+      if (!controller.signal.aborted) setRoutesError(error instanceof Error ? error.message : 'Không thể tải tuyến xe.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setRoutesLoading(false);
+    });
     return () => controller.abort();
   }, [apiGet, !!authSession, routesAttempt]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    if (routeId === null || !authSession) {
-      setStopState({ routeId: null, data: [], loading: false, error: '' });
-      return () => controller.abort();
-    }
-    setStopState({ routeId, data: [], loading: true, error: '' });
-    const load = async () => {
-      try {
-        const data = await getStudentStops(apiGet, routeId, controller.signal);
-        if (!controller.signal.aborted) setStopState({ routeId, data, loading: false, error: '' });
-      } catch (error) {
-        if (!controller.signal.aborted) setStopState({
-          routeId, data: [], loading: false,
-          error: error instanceof Error ? error.message : 'Không thể tải điểm dừng.',
-        });
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [apiGet, !!authSession, routeId, stopsAttempt]);
+  const stops = routes.find(route => route.routeId === routeId)?.stops ?? [];
+  const retryRoutes = () => {
+    apiGet.invalidateCache?.('/student/routes');
+    setRoutesAttempt(attempt => attempt + 1);
+  };
 
   return {
     routes, routeId, selectRoute: setRouteId, routesLoading, routesError,
-    stops: stopState.routeId === routeId ? stopState.data : [],
-    stopsLoading: routeId !== null && (stopState.routeId !== routeId || stopState.loading),
-    stopsError: stopState.routeId === routeId ? stopState.error : '',
-    retryRoutes: () => setRoutesAttempt((attempt) => attempt + 1),
-    retryStops: () => setStopsAttempt((attempt) => attempt + 1),
+    stops,
+    stopsLoading: routesLoading && routeId !== null,
+    stopsError: '',
+    retryRoutes,
+    retryStops: retryRoutes,
   };
 }

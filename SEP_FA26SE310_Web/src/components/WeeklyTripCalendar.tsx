@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ApiTrip, SlotDemand, TripCreatePreset } from "../types/transport";
+import type { ApiTrip, CalendarSlotSummary, SlotDemand, TripCreatePreset } from "../types/transport";
 import type { AdminGet, AdminWrite } from "../services/apiClient";
 import {
   addDays,
@@ -30,12 +30,12 @@ export default function WeeklyTripCalendar({
   write: AdminWrite;
   onUpdated: (trip: ApiTrip) => void;
   request: AdminGet;
-  trips: ApiTrip[];
+  trips: CalendarSlotSummary[];
   week: string;
   setWeek: (week: string) => void;
   busy: boolean;
   error: string;
-  onToggle: (trip: ApiTrip) => void;
+  onToggle: (trip: ApiTrip) => Promise<ApiTrip>;
 }) {
   const { semester } = useSemester();
   const [cell, setCell] = useState<{ date: string; slot: number } | null>(null);
@@ -77,10 +77,8 @@ export default function WeeklyTripCalendar({
   ].sort((a, b) => a - b);
   const label = (day: string, slot: number) =>
     slotOptions(semester, day).find((s) => s.slot === slot)?.label;
-  const matches = (date: string, slot: number, source = trips) =>
-    source
-      .filter((trip) => trip.date === date && trip.slot === slot)
-      .sort((a, b) => a.time.localeCompare(b.time));
+  const summaryTrips = (date: string, slot: number) =>
+    trips.find((trip) => trip.date === date && trip.slot === slot)?.tripCount ?? 0;
   const summary = (date: string, slot: number) =>
     !demandLoading && !demandError
       ? demand.find((row) => row.date === date && row.slot === slot)
@@ -167,12 +165,9 @@ export default function WeeklyTripCalendar({
                     : "Slot " + slot}
                 </th>
                 {days.map((day) => {
-                  const items = matches(day, slot, trips),
-                    paused = items.filter(
-                      (item) => item.status === "PAUSED",
-                    ).length;
+                  const tripCount = summaryTrips(day, slot);
                   const counts = summary(day, slot),
-                    hasData = items.length > 0 || !!counts?.wishlistCount;
+                    hasData = tripCount > 0 || !!counts?.wishlistCount;
                   if (!label(day, slot) && !hasData)
                     return <td key={day}>—</td>;
                   return (
@@ -195,7 +190,7 @@ export default function WeeklyTripCalendar({
                           ", slot " +
                           slot +
                           ", " +
-                          items.length +
+                          tripCount +
                           " chuyến, " +
                           (counts?.passengerCount ?? "chưa tải") +
                           " người đặt, " +
@@ -204,12 +199,11 @@ export default function WeeklyTripCalendar({
                         }
                         onClick={() => setCell({ date: day, slot })}
                       >
-                        <strong>{items.length} chuyến</strong>
+                        <strong>{tripCount} chuyến</strong>
                         <span>{counts?.passengerCount ?? "—"} người đặt</span>
                         {!!counts?.wishlistCount && (
                           <span>{counts.wishlistCount} wishlist</span>
                         )}
-                        {paused ? <small>{paused} tạm dừng</small> : null}
                       </button>
                     </td>
                   );
@@ -224,7 +218,7 @@ export default function WeeklyTripCalendar({
           key={cell.date + "/" + cell.slot}
           date={cell.date}
           slot={cell.slot}
-          trips={matches(cell.date, cell.slot)}
+          tripCount={summaryTrips(cell.date, cell.slot)}
           demand={summary(cell.date, cell.slot)}
           request={request}
           write={write}

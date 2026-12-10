@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Page } from '../types'
-import type { AdminGet, AdminWrite } from '../services/apiClient'
-import type { ApiRoute, ApiTrip, StopInfo, Vehicle, StaffMember, TripCreatePreset } from '../types/transport'
+import { invalidateAdminReferenceCache, type AdminGet, type AdminWrite } from '../services/apiClient'
+import type { ApiRoute, ApiTrip, CalendarSlotSummary, StopInfo, Vehicle, StaffMember, TripCreatePreset } from '../types/transport'
 import Modal from '../components/Modal'
 import TripCreateForm from '../components/TripCreateForm'
 import WeeklyTripCalendar from '../components/WeeklyTripCalendar'
@@ -18,7 +18,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
   const { semester } = useSemester()
   const [routes, setRoutes] = useState<ApiRoute[]>([])
   const [stops, setStops] = useState<StopInfo[]>([])
-  const [trips, setTrips] = useState<ApiTrip[]>([])
+  const [trips, setTrips] = useState<CalendarSlotSummary[]>([])
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [week, setWeek] = useState(() => startOfWeek(semester && (todayVN() < semester.startDate || todayVN() > semester.endDate) ? semester.startDate : todayVN()))
@@ -50,7 +50,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
       })
     } else {
       setTrips([])
-      void request<ApiTrip[]>('/admin/trips?from=' + week + '&to=' + addDays(week, 6), controller.signal)
+      void request<CalendarSlotSummary[]>('/admin/trips?from=' + week + '&to=' + addDays(week, 6), controller.signal)
         .then(rows => { if (!controller.signal.aborted) setTrips(rows) })
         .catch(reason => { if (!controller.signal.aborted) setError(message(reason)) })
         .finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -94,16 +94,15 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
     if (busy) return
     setTripPreset(preset); setNotice(''); setCatalogLoading(true); setCatalogError(''); setForm('trip')
   }
-  async function toggle(trip: ApiTrip) {
-    if (busy) return
+  async function toggle(trip: ApiTrip): Promise<ApiTrip> {
+    if (busy) throw new Error('Đang xử lý yêu cầu khác.')
     setBusy(true); setNotice(''); setError('')
     try {
-      const updated = await write<ApiTrip>('PUT', `/admin/trips/${trip.tripId}/status`, { status: trip.status === 'PAUSED' ? 'SCHEDULED' : 'PAUSED' })
-      setTrips(current => current.map(item => item.tripId === trip.tripId ? updated : item))
-    } catch (reason) { setError(message(reason)) }
+      return await write<ApiTrip>('PUT', `/admin/trips/${trip.tripId}/status`, { status: trip.status === 'PAUSED' ? 'SCHEDULED' : 'PAUSED' })
+    } catch (reason) { setError(message(reason)); throw reason }
     finally { setBusy(false) }
   }
-  if (page === 'routes') return <TransportDirectory routes={routes} stops={stops} request={request} write={write} loading={loading} error={error} onReload={() => setAttempt(value => value + 1)} />
+  if (page === 'routes') return <TransportDirectory routes={routes} stops={stops} request={request} write={write} loading={loading} error={error} onReload={() => { invalidateAdminReferenceCache(['/admin/routes', '/admin/stops']); setAttempt(value => value + 1) }} />
 
   return <>
     <div className="operation-toolbar">
@@ -120,8 +119,8 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
     {error ? <p role="alert" className="operation-error">{error}</p> : null}
     {loading ? <section className="panel users-message" role="status">Đang tải chuyến xe…</section> : !error || trips.length ?
       <WeeklyTripCalendar onArrangeTrip={arrangeTrip} onBusy={setBusy} write={write}
-        onUpdated={updated => { setTrips(current => current.map(trip => trip.tripId === updated.tripId ? updated : trip)); setAttempt(value => value + 1) }}
-        request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={trip => { void toggle(trip) }} /> : null}
+        onUpdated={() => setAttempt(value => value + 1)}
+        request={request} trips={trips} week={week} setWeek={setWeek} busy={busy} error={error} onToggle={toggle} /> : null}
     {form ? <Modal title={tripPreset ? 'Bố trí chuyến xe' : 'Tạo chuyến'} busy={busy} onClose={close}>
       {catalogLoading ? <p role="status">Đang tải…</p> : catalogError ? <>
         <p role="alert" className="operation-error">{catalogError}</p><button className="secondary-button" onClick={() => setCatalogAttempt(value => value + 1)}>Thử lại</button>

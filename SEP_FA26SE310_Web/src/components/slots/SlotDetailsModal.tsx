@@ -11,12 +11,16 @@ import SlotWishlistDetails from '../SlotWishlistDetails'
 import SlotTripCard, { tripStatusLabel } from './SlotTripCard'
 import '../../styles/slotDetails.css'
 
-export default function SlotDetailsModal({ date, slot, trips, demand, request, write, busy, error, onClose, onToggle, onUpdated, onBusy, onArrangeTrip }: {
-  date: string; slot: number; trips: ApiTrip[]; demand?: SlotDemand; request: AdminGet; write: AdminWrite;
-  busy: boolean; error: string; onClose: () => void; onToggle: (trip: ApiTrip) => void;
+export default function SlotDetailsModal({ date, slot, tripCount, demand, request, write, busy, error, onClose, onToggle, onUpdated, onBusy, onArrangeTrip }: {
+  date: string; slot: number; tripCount: number; demand?: SlotDemand; request: AdminGet; write: AdminWrite;
+  busy: boolean; error: string; onClose: () => void; onToggle: (trip: ApiTrip) => Promise<ApiTrip>;
   onUpdated: (trip: ApiTrip) => void; onBusy: (busy: boolean) => void; onArrangeTrip: (preset: TripCreatePreset) => void
 }) {
-  const {semester}=useSemester()
+  const {semester,selectedId}=useSemester()
+  const [trips, setTrips] = useState<ApiTrip[]>([])
+  const [tripsLoading, setTripsLoading] = useState(tripCount > 0)
+  const [tripsError, setTripsError] = useState('')
+  const [tripRetry, setTripRetry] = useState(0)
   const slotLabel=trips.length?(trips[0].slotLabel??'Slot '+slot):slotOptions(semester,date).find(s=>s.slot===slot)?.label??'Slot '+slot
   const id = useId()
   const [query, setQuery] = useState('')
@@ -25,6 +29,18 @@ export default function SlotDetailsModal({ date, slot, trips, demand, request, w
   const [loading, setLoading] = useState(true)
   const [wishlistError, setWishlistError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (tripCount === 0) { setTrips([]); setTripsLoading(false); setTripsError(''); return }
+    const controller = new AbortController()
+    setTripsLoading(true); setTripsError('')
+    request<ApiTrip[]>('/admin/trips/slot?date=' + date + '&slot=' + slot, controller.signal)
+      .then(rows => { if (!controller.signal.aborted) setTrips(rows) })
+      .catch(reason => { if (!controller.signal.aborted) setTripsError(reason instanceof Error ? reason.message : 'Không thể tải chuyến xe.') })
+      .finally(() => { if (!controller.signal.aborted) setTripsLoading(false) })
+    return () => controller.abort()
+  }, [request, date, slot, selectedId, tripCount, tripRetry])
+  const updateTrip = (updated: ApiTrip) => { setTrips(current => current.map(trip => trip.tripId === updated.tripId ? updated : trip)); onUpdated(updated) }
+  const toggleTrip = async (trip: ApiTrip) => { try { const updated = await onToggle(trip); setTrips(current => current.map(row => row.tripId === updated.tripId ? updated : row)) } catch {} }
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setWishlistError(''); setWishlists([])
@@ -53,13 +69,14 @@ export default function SlotDetailsModal({ date, slot, trips, demand, request, w
       {error && <p role="alert" className="operation-error">{error}</p>}
       <section className="slot-detail-section" aria-labelledby={id + '-overview'}>
         <h3 id={id + '-overview'}>Tổng quan slot</h3>
-        <dl className="slot-overview"><div><dt>Chuyến xe</dt><dd>{trips.length}</dd></div><div><dt>Người đã đặt</dt><dd>{demand?.passengerCount ?? '—'}</dd></div>{!!wishlistCount && <div className="has-wishlist"><dt>Wishlist</dt><dd>{wishlistCount}<small>yêu cầu</small></dd></div>}</dl>
+        <dl className="slot-overview"><div><dt>Chuyến xe</dt><dd>{tripsLoading ? '…' : trips.length}</dd></div><div><dt>Người đã đặt</dt><dd>{demand?.passengerCount ?? '—'}</dd></div>{!!wishlistCount && <div className="has-wishlist"><dt>Wishlist</dt><dd>{wishlistCount}<small>yêu cầu</small></dd></div>}</dl>
       </section>
       <section className="slot-detail-section" aria-labelledby={id + '-trips'}>
-        <div className="slot-section-heading"><h3 id={id + '-trips'}>Danh sách chuyến xe</h3><span>{filtered.length}/{trips.length} chuyến</span></div>
+        <div className="slot-section-heading"><h3 id={id + '-trips'}>Danh sách chuyến xe</h3><span>{tripsLoading ? 'Đang tải…' : filtered.length + '/' + trips.length + ' chuyến'}</span></div>
+        {tripsError && <div><p role="alert" className="operation-error">{tripsError}</p><button type="button" className="secondary-button" onClick={() => setTripRetry(value => value + 1)}>Thử lại</button></div>}
         <div className="slot-trip-filters"><label>Tìm chuyến<input type="search" value={query} placeholder="Tuyến, biển số, tài xế, mã chuyến" onChange={event => setQuery(event.target.value)}/></label><label>Trạng thái<select value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả</option>{['Đang mở', 'Đang thực hiện', 'Đã hoàn thành', 'Tạm dừng', 'Đã hủy'].map(item => <option key={item}>{item}</option>)}</select></label></div>
-        <div className="slot-trip-grid">{filtered.map(trip => <SlotTripCard key={trip.tripId} trip={trip} busy={busy} write={write} onToggle={onToggle} onUpdated={onUpdated} onBusy={onBusy}/>)}</div>
-        {!filtered.length && <p className="slot-empty">{trips.length ? 'Không có chuyến phù hợp.' : 'Chưa có chuyến trong slot này.'}</p>}
+        <div className="slot-trip-grid">{filtered.map(trip => <SlotTripCard key={trip.tripId} trip={trip} busy={busy} write={write} onToggle={toggleTrip} onUpdated={updateTrip} onBusy={onBusy}/>)}</div>
+        {!tripsLoading && !tripsError && !filtered.length && <p className="slot-empty">{trips.length ? 'Không có chuyến phù hợp.' : 'Chưa có chuyến trong slot này.'}</p>}
       </section>
       {(loading || wishlistError || wishlists.length > 0) && <section className="slot-detail-section" aria-labelledby={id + '-wishlist'}>
         <div className="slot-section-heading"><h3 id={id + '-wishlist'}>Wishlist</h3>{!loading && !wishlistError && <span>{wishlists.length} yêu cầu</span>}</div>

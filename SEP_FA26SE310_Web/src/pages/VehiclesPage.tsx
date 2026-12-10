@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { AdminGet, AdminWrite } from '../services/apiClient'
+import { invalidateAdminReferenceCache, type AdminGet, type AdminWrite } from '../services/apiClient'
 import type { StaffMember, Vehicle } from '../types/transport'
 import Modal from '../components/Modal'
 import '../styles/operations.css'
@@ -44,7 +44,7 @@ export default function VehiclesPage({ request, write }: { request: AdminGet; wr
     finally { setSaving(false) }
   }
   return <>
-    <div className="operation-toolbar"><button className="secondary-button" disabled={loading || saving} onClick={() => setAttempt(value => value + 1)}>Tải lại</button><button className="primary-button" disabled={loading || Boolean(error)} onClick={() => open()}>Thêm xe</button></div>
+    <div className="operation-toolbar"><button className="secondary-button" disabled={loading || saving} onClick={() => { invalidateAdminReferenceCache(['/admin/vehicles', '/admin/staff']); setAttempt(value => value + 1) }}>Tải lại</button><button className="primary-button" disabled={loading || Boolean(error)} onClick={() => open()}>Thêm xe</button></div>
     {notice ? <p role="status" className="operation-notice">{notice}</p> : null}
     {error ? <p role="alert" className="operation-error">{error}</p> : null}
     {loading ? <section className="panel users-message" role="status">Đang tải…</section> : !error ? <section className="panel table-panel"><div className="table-scroll"><table><thead><tr><th>BIỂN SỐ</th><th>SỐ GHẾ</th><th>TÀI XẾ</th><th>TRẠNG THÁI</th><th></th></tr></thead><tbody>

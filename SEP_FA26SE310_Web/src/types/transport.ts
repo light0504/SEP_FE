@@ -5,6 +5,8 @@ export interface StopInfo extends TransportState { stopId: number; stopCode: str
 export interface ApiRoute extends TransportState { routeId: number; routeCode: string; name: string; stops: StopInfo[] }
 export interface TransportAffectedTrip {tripId:number;tripCode:string;routeName:string;date:string;time:string;slot:number;slotLabel:string;vehicle:string;bookings:number;executionStatus:'READY'|'IN_PROGRESS'|'COMPLETED'}
 export interface TransportImpact {trips:number;bookings:number;passengers:number;runningTrips:number;affectedTrips:TransportAffectedTrip[]}
+export interface CalendarSlotSummary { date: string; slot: number; tripCount: number }
+export interface TripCancellationResult { tripId: number; status: 'CANCELLED' }
 export interface ApiTrip {
   tripId: number; tripCode: string; routeId: number; routeName: string; date: string; time: string;
   arrivalTime: string; slot: number; vehicle: string; driver: string; capacity: number; booked: number;

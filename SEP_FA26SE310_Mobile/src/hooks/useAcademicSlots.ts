@@ -12,5 +12,5 @@ export function useAcademicSlots(date:string) {
   apiGet<SchoolDay>('/academic-calendar?date='+encodeURIComponent(date),c.signal).then(data=>{if(!c.signal.aborted)setDay(data)}).catch(e=>{if(!c.signal.aborted)setError(e instanceof Error?e.message:'Không tải được lịch học.')}).finally(()=>{if(!c.signal.aborted)setLoading(false)});
   return()=>c.abort();
  },[apiGet,authSession,date,attempt]);
- return {slots:authSession&&day?.date===date?day.slots:[],loading:loading||!!authSession&&!!date&&!day&&!error,error,retry:()=>setAttempt(v=>v+1)};
+ return {slots:authSession&&day?.date===date?day.slots:[],loading:loading||!!authSession&&!!date&&!day&&!error,error,retry:()=>{apiGet.invalidateCache?.('/academic-calendar?date='+encodeURIComponent(date));setAttempt(v=>v+1);}};
 }

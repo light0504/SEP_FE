@@ -126,9 +126,13 @@ export function AppProvider({ children }: PropsWithChildren) {
     rawGet<Semester[]>('/semesters',controller.signal).then(rows=>{if(!controller.signal.aborted){setSemesters(rows);setSemesterId(old=>rows.some(item=>String(item.semesterId)===old)?old:String((rows.find(item=>item.startDate<=getTodayDate()&&item.endDate>=getTodayDate())??rows[0])?.semesterId??''));}}).catch(e=>{if(!controller.signal.aborted)setSemesterError(e instanceof Error?e.message:'Không thể tải học kỳ.');});
     return()=>controller.abort();
   },[!!authSession,rawGet,semesterAttempt]);
-  const apiGet=useCallback<AuthenticatedGet>((path,signal)=>{
-    const scoped=['/student/bookings/my','/student/wishlists','/student/notifications','/lecturer/booking-plans'].includes(path.split('?')[0]);
-    return rawGet(path+(scoped&&semesterId?(path.includes('?')?'&':'?')+'semesterId='+semesterId:''),signal);
+  const apiGet=useMemo<AuthenticatedGet>(()=>{
+    const scopedGet:AuthenticatedGet=(path,signal)=>{
+      const scoped=['/student/bookings/my','/student/wishlists','/student/notifications','/lecturer/booking-plans'].includes(path.split('?')[0]);
+      return rawGet(path+(scoped&&semesterId?(path.includes('?')?'&':'?')+'semesterId='+semesterId:''),signal);
+    };
+    scopedGet.invalidateCache=path=>rawGet.invalidateCache?.(path);
+    return scopedGet;
   },[rawGet,semesterId]);
   const apiPut = useMemo(() => createAuthenticatedPut(() => sessionRef.current, refreshSession), [refreshSession]);
   const apiPost = useMemo(() => createAuthenticatedPost(() => sessionRef.current, refreshSession), [refreshSession]);
@@ -174,7 +178,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo<AppContextValue>(() => ({
-    semesters,semesterId,selectSemester:setSemesterId,semesterError,reloadSemesters:()=>setSemesterAttempt(value=>value+1),
+    semesters,semesterId,selectSemester:setSemesterId,semesterError,reloadSemesters:()=>{rawGet.invalidateCache?.('/semesters');setSemesterAttempt(value=>value+1);},
     isAuthenticated,
     isSessionReady,
     unreadNotificationCount,

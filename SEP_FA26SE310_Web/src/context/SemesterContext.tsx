@@ -23,7 +23,7 @@ export function SemesterProvider({ request, children }: { request: AdminGet; chi
  const semester=semesters.find(item=>String(item.semesterId)===selectedId)??null
  const scopedGet=useCallback<AdminGet>((path,signal)=>{
   const base=path.split('?')[0]
-  const scoped=['/admin/overview','/admin/trips','/admin/trips/recurring','/admin/demand','/admin/wishlists','/admin/reports'].includes(base)
+  const scoped=['/admin/overview','/admin/trips','/admin/trips/slot','/admin/trips/recurring','/admin/demand','/admin/wishlists','/admin/reports'].includes(base)
   return request(path+(scoped&&selectedId?(path.includes('?')?'&':'?')+'semesterId='+selectedId:''),signal)
  },[request,selectedId])
  return <Context.Provider value={{semesters,semester,selectedId,select:setSelectedId,reload:()=>setVersion(v=>v+1),request:scopedGet,loading,error}}>{children}</Context.Provider>

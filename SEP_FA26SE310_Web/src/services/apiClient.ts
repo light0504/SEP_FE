@@ -14,6 +14,30 @@ export class ApiError extends Error {
 }
 
 export type AdminGet = <T>(path: string, signal?: AbortSignal) => Promise<T>
+
+const adminReferencePaths = new Set(['/admin/semesters', '/admin/routes', '/admin/stops', '/admin/vehicles', '/admin/staff', '/admin/academic-calendar', '/admin/roles', '/admin/permissions'])
+const adminReferenceCache = new Map<string, { path: string; value: unknown }>()
+let adminReferenceCacheVersion = 0
+const adminPath = (path: string) => path.split('?')[0]
+const isAdminReferencePath = (path: string) => adminReferencePaths.has(adminPath(path))
+
+export function invalidateAdminReferenceCache(paths?: string[]) {
+  adminReferenceCacheVersion++
+  for (const [key, entry] of adminReferenceCache) {
+    if (!paths || paths.some(path => adminPath(entry.path) === path)) adminReferenceCache.delete(key)
+  }
+}
+
+function invalidateAdminReferencesAfterWrite(path: string) {
+  const target = adminPath(path)
+  if (target.startsWith('/admin/routes') || target.startsWith('/admin/stops')) invalidateAdminReferenceCache(['/admin/routes', '/admin/stops'])
+  if (target.startsWith('/admin/vehicles')) invalidateAdminReferenceCache(['/admin/vehicles'])
+  if (target.startsWith('/admin/staff')) invalidateAdminReferenceCache(['/admin/staff', '/admin/vehicles'])
+  if (target.startsWith('/admin/semesters')) invalidateAdminReferenceCache(['/admin/semesters', '/admin/academic-calendar'])
+  if (target.startsWith('/admin/academic-calendar')) invalidateAdminReferenceCache(['/admin/academic-calendar'])
+  if (target.startsWith('/admin/roles')) invalidateAdminReferenceCache(['/admin/roles'])
+  if (target.startsWith('/admin/permissions')) invalidateAdminReferenceCache(['/admin/permissions'])
+}
 export type AdminWrite = <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, signal?: AbortSignal) => Promise<T>
 export type AdminDownload = (path: string, signal?: AbortSignal) => Promise<Blob>
 
@@ -74,16 +98,25 @@ export function createAdminGet(getSession: () => AdminSession | null, refreshSes
   return <T>(path: string, signal?: AbortSignal) => {
     const sessionKey = getSession()?.refreshToken
     if (!sessionKey) return Promise.reject(new Error('Vui lòng đăng nhập quản trị.'))
-    return schedule<T>(sessionKey + ':' + path, sharedSignal => {
+    return schedule<T>(sessionKey + ':' + path, async sharedSignal => {
       if (getSession()?.refreshToken !== sessionKey) throw new Error('Phiên đăng nhập đã thay đổi.')
-      return request<T>(path, sharedSignal)
+      const cacheKey = sessionKey + '\u0000' + path
+      if (isAdminReferencePath(path) && adminReferenceCache.has(cacheKey)) return adminReferenceCache.get(cacheKey)!.value as T
+      const cacheVersion = adminReferenceCacheVersion
+      const value = await request<T>(path, sharedSignal)
+      if (isAdminReferencePath(path) && cacheVersion === adminReferenceCacheVersion) adminReferenceCache.set(cacheKey, { path, value })
+      return value
     }, signal)
   }
 }
 
 export function createAdminWrite(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminWrite {
   const request = createAdminRequest(getSession, refreshSession)
-  return <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, signal?: AbortSignal) => request<T>(path, signal, method, body)
+  return async <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, signal?: AbortSignal) => {
+    const value = await request<T>(path, signal, method, body)
+    invalidateAdminReferencesAfterWrite(path)
+    return value
+  }
 }
 
 export function createAdminDownload(getSession: () => AdminSession | null, refreshSession: () => Promise<AdminSession>): AdminDownload {

@@ -34,7 +34,35 @@ export class ApiError extends Error {
   }
 }
 
-export type AuthenticatedGet = <T>(path: string, signal?: AbortSignal) => Promise<T>;
+export type AuthenticatedGet = (<T>(path: string, signal?: AbortSignal) => Promise<T>) & { invalidateCache?: (path?: string) => void };
+
+const referencePaths = new Set(['/semesters', '/academic-calendar', '/student/routes', '/student/stops', '/admin/semesters', '/admin/routes', '/admin/stops', '/admin/vehicles', '/admin/staff', '/admin/academic-calendar'])
+const referenceCache = new Map<string, { path: string; value: unknown }>()
+const referencePending = new Map<string, { path: string; promise: Promise<unknown> }>()
+let referenceCacheVersion = 0
+const referencePath = (path: string) => path.split('?')[0]
+const isReferencePath = (path: string) => referencePaths.has(referencePath(path))
+
+function invalidateReferenceCache(paths?: string[]) {
+  referenceCacheVersion++
+  for (const [key, entry] of referenceCache) {
+    if (!paths || paths.some(path => referencePath(entry.path) === path)) referenceCache.delete(key)
+  }
+  for (const [key, entry] of referencePending) {
+    if (!paths || paths.some(path => referencePath(entry.path) === path)) referencePending.delete(key)
+  }
+}
+
+function invalidateReferencesAfterWrite(path: string) {
+  const target = referencePath(path)
+  if (target.startsWith('/admin/routes') || target.startsWith('/admin/stops')) invalidateReferenceCache(['/admin/routes', '/admin/stops'])
+  if (target.startsWith('/admin/vehicles')) invalidateReferenceCache(['/admin/vehicles'])
+  if (target.startsWith('/admin/staff')) invalidateReferenceCache(['/admin/staff', '/admin/vehicles'])
+  if (target.startsWith('/admin/semesters')) invalidateReferenceCache(['/admin/semesters', '/admin/academic-calendar'])
+  if (target.startsWith('/admin/academic-calendar')) invalidateReferenceCache(['/admin/academic-calendar'])
+}
+
+
 export type AuthenticatedPut = <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>;
 
 interface RequestOptions {
@@ -109,15 +137,44 @@ function createAuthenticatedRequest(
 
 export function createAuthenticatedGet(getSession: () => AuthSession | null, refreshSession: () => Promise<AuthSession>): AuthenticatedGet {
   const request = createAuthenticatedRequest(getSession, refreshSession);
-  return <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal });
+  const get = <T>(path: string, signal?: AbortSignal): Promise<T> => {
+    if (!isReferencePath(path)) return request<T>(path, { signal });
+    if (signal?.aborted) return Promise.reject(new Error('Yêu cầu đã hủy.'));
+    const sessionKey = getSession()?.refreshToken;
+    if (!sessionKey) return request<T>(path, { signal });
+    const key = sessionKey + '\u0000' + path;
+    if (referenceCache.has(key)) return Promise.resolve(referenceCache.get(key)!.value as T);
+    let pending = referencePending.get(key);
+    if (!pending) {
+      const version = referenceCacheVersion;
+      const entry = { path, promise: Promise.resolve() as Promise<unknown> };
+      entry.promise = request<T>(path).then(value => {
+        if (referenceCacheVersion === version) referenceCache.set(key, { path, value });
+        return value;
+      }).finally(() => { if (referencePending.get(key) === entry) referencePending.delete(key); });
+      referencePending.set(key, entry);
+      pending = entry;
+    }
+    return pending.promise as Promise<T>;
+  };
+  get.invalidateCache = (path?: string) => invalidateReferenceCache(path ? [referencePath(path)] : undefined);
+  return get;
 }
 
 export function createAuthenticatedPut(getSession: () => AuthSession | null, refreshSession: () => Promise<AuthSession>): AuthenticatedPut {
   const request = createAuthenticatedRequest(getSession, refreshSession);
-  return <T>(path: string, body: unknown, signal?: AbortSignal) => request<T>(path, { method: 'PUT', body, signal });
+  return async <T>(path: string, body: unknown, signal?: AbortSignal) => {
+    const value = await request<T>(path, { method: 'PUT', body, signal });
+    invalidateReferencesAfterWrite(path);
+    return value;
+  };
 }
 
 export function createAuthenticatedPost(getSession: () => AuthSession | null, refreshSession: () => Promise<AuthSession>): AuthenticatedPut {
   const request = createAuthenticatedRequest(getSession, refreshSession);
-  return <T>(path: string, body: unknown, signal?: AbortSignal) => request<T>(path, { method: 'POST', body, signal });
+  return async <T>(path: string, body: unknown, signal?: AbortSignal) => {
+    const value = await request<T>(path, { method: 'POST', body, signal });
+    invalidateReferencesAfterWrite(path);
+    return value;
+  };
 }

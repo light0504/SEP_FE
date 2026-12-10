@@ -8,8 +8,8 @@ export function useCrewData<T>(path: string) {
  const [error,setError]=useState(''); const [actionError,setActionError]=useState(''); const [busy,setBusy]=useState(false);
  const [attempt,setAttempt]=useState(0); const busyRef=useRef(false); const mounted=useRef(true); const version=useRef(0);
  useEffect(()=>{ mounted.current=true;return()=>{mounted.current=false;version.current++;}; },[]);
- const reload=useCallback(()=>{setActionError('');setAttempt(n=>n+1);},[]);
- useEffect(()=>{ const listener=AppState.addEventListener('change',state=>{if(state==='active'&&!busyRef.current)reload();});return()=>listener.remove(); },[reload]);
+ const reload=useCallback(()=>{apiGet.invalidateCache?.(path);setActionError('');setAttempt(n=>n+1);},[apiGet,path]);
+ useEffect(()=>{ const listener=AppState.addEventListener('change',state=>{if(state==='active'&&!busyRef.current)setAttempt(n=>n+1);});return()=>listener.remove(); },[]);
  useEffect(()=>{
   if(busyRef.current)return;
   const controller=new AbortController(); const current=++version.current;
