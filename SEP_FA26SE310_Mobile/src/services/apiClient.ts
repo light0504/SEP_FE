@@ -1,3 +1,4 @@
+import { localizeUserMessage } from '../utils/localizeUserMessage';
 import type { AuthSession } from './authService';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
@@ -92,7 +93,7 @@ async function requestApi<T>(path: string, accessToken: string, { method = 'GET'
     });
     const result = await response.json().catch(() => null) as ApiEnvelope<T> | null;
     if (!response.ok || (result?.statusCode !== undefined && result.statusCode >= 400)) {
-      throw new ApiError(result?.message || 'Không thể tải dữ liệu. Vui lòng thử lại.',
+      throw new ApiError(localizeUserMessage(result?.message || 'Không thể tải dữ liệu. Vui lòng thử lại.'),
         response.ok ? result!.statusCode! : response.status);
     }
     if (!result || result.data === undefined || result.data === null) {

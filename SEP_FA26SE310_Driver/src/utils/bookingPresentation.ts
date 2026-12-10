@@ -7,5 +7,5 @@ export function formatBookingTimestamp(value: string): string {
 }
 
 export function bookingStatusLabel(status: string): string {
-  return ({ CANCELLED: 'Đã hủy', RESERVED: 'Đã đặt', CHECKED_IN: 'Đã check-in' } as Record<string, string>)[status] || status;
+  return ({ CANCELLED: 'Đã hủy', RESERVED: 'Đã đặt', CHECKED_IN: 'Đã xác nhận lên xe' } as Record<string, string>)[status] || status;
 }

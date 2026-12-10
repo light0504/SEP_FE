@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors } from '../theme/colors';
+import { localizeUserMessage } from '../utils/localizeUserMessage';
 
 interface Props {
   onBack: () => void;
@@ -24,7 +25,7 @@ export function PasswordLoginScreen({ onBack, onSubmit }: Props) {
     try {
       await onSubmit(username, password);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Đăng nhập thất bại. Vui lòng thử lại.');
+      setError(reason instanceof Error ? localizeUserMessage(reason.message, 'Đăng nhập thất bại. Vui lòng thử lại.') : 'Đăng nhập thất bại. Vui lòng thử lại.');
     } finally {
       setSubmitting(false);
     }
@@ -38,7 +39,7 @@ export function PasswordLoginScreen({ onBack, onSubmit }: Props) {
         <Text style={styles.title}>Đăng nhập tài khoản</Text>
 
         <Text style={styles.label}>TÊN ĐĂNG NHẬP HOẶC EMAIL</Text>
-        <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="username / email" placeholderTextColor="#929BA4" style={styles.input} returnKeyType="next" />
+        <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="Tên đăng nhập hoặc email" placeholderTextColor="#929BA4" style={styles.input} returnKeyType="next" />
 
         <Text style={styles.label}>MẬT KHẨU</Text>
         <View style={styles.passwordWrap}>

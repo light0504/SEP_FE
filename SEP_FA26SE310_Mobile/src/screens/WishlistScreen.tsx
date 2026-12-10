@@ -8,7 +8,7 @@ import { useAppContext } from '../context/AppContext';
 import { useTodayDate } from '../hooks/useTodayDate';
 import { formatCalendarDate } from '../utils/calendarDate';
 
-export function WishlistScreen({ onBack, onFindTrips }: { onBack: () => void; onFindTrips: () => void }) {
+export function WishlistScreen({ onBack }: { onBack: () => void }) {
   const palette = useSchedulePalette(); const { authSession } = useAppContext(); const today = useTodayDate();
   const wishlists = useWishlists();
   const labels = { ACTIVE: 'Đang chờ', CANCELLED: 'Đã rút', FULFILLED: 'Đã có chỗ' };
@@ -27,7 +27,6 @@ export function WishlistScreen({ onBack, onFindTrips }: { onBack: () => void; on
           {item.status === 'ACTIVE' ? <ScheduleButton title="Rút wishlist" secondary disabled={wishlists.busy} onPress={() => { void wishlists.cancel(item.wishlistId); }} /> : null}
         </View>)}
       </>}
-      <ScheduleButton title="Tìm chuyến" onPress={onFindTrips} />
     </ScrollView>
   </View>;
 }

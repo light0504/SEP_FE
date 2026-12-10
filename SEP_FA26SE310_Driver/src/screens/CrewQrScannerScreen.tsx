@@ -31,7 +31,7 @@ export function CrewQrScannerScreen({tripId,onBack,onUpdated}:{tripId:number;onB
   try{
    const next=await apiPost<QrCheckIn>('/staff/trips/'+tripId+'/check-in-qr',{qrCode:code.current},abort.current.signal);
    if(!mounted.current)return;setResult(next);setPreview(null);code.current='';onUpdated(next.detail);
-  }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Không thể check-in.');}
+  }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Không thể xác nhận lên xe.');}
   finally{pending.current=false;if(mounted.current)setBusy(false);}
  };
  return <View style={[s.screen,{backgroundColor:p.background}]}>
@@ -44,12 +44,12 @@ export function CrewQrScannerScreen({tripId,onBack,onUpdated}:{tripId:number;onB
    {cameraError?<Text accessibilityRole="alert" style={s.error}>{cameraError}</Text>:null}{error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
    {preview?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
     <Text style={[s.title,{color:p.text}]}>{preview.fullName}</Text><Text style={[s.title,{color:p.text}]}>Ghế {preview.seatCode}</Text><Text style={[s.meta,{color:p.muted}]}>{preview.boardingStop} → {preview.alightingStop}</Text>
-    {preview.alreadyCheckedIn?<Text style={[s.title,{color:p.text}]}>Đã check-in trước đó</Text>:<>
-     <Text style={[s.meta,{color:p.muted}]}>Đối chiếu đúng hành khách trước khi xác nhận.</Text><Text style={[s.meta,{color:seconds>0?p.muted:'#B84A43'}]}>{seconds>0?'QR còn '+seconds+'s':'QR đã hết hạn. Vui lòng quét mã mới.'}</Text>
+    {preview.alreadyCheckedIn?<Text style={[s.title,{color:p.text}]}>Đã xác nhận lên xe trước đó</Text>:<>
+     <Text style={[s.meta,{color:p.muted}]}>Đối chiếu đúng hành khách trước khi xác nhận.</Text><Text style={[s.meta,{color:seconds>0?p.muted:'#B84A43'}]}>{seconds>0?'QR còn '+seconds+' giây':'QR đã hết hạn. Vui lòng quét mã mới.'}</Text>
      <ScheduleButton title="Xác nhận lên xe" disabled={busy||seconds===0||!active} onPress={()=>void confirm()}/>
     </>}
    </View>:null}
-   {result?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}><Text accessibilityRole="alert" style={[s.title,{color:p.text}]}>{result.alreadyCheckedIn?'Đã check-in trước đó':'Check-in thành công'}</Text><Text style={[s.meta,{color:p.text}]}>{result.fullName} · Ghế {result.seatCode}</Text></View>:null}
+   {result?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}><Text accessibilityRole="alert" style={[s.title,{color:p.text}]}>{result.alreadyCheckedIn?'Đã xác nhận lên xe trước đó':'Xác nhận lên xe thành công'}</Text><Text style={[s.meta,{color:p.text}]}>{result.fullName} · Ghế {result.seatCode}</Text></View>:null}
    {(preview||result||error||cameraError)&&!busy?<ScheduleButton title="Quét tiếp" secondary onPress={reset}/>:null}
   </ScrollView>
  </View>;

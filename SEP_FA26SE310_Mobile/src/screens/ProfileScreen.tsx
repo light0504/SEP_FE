@@ -24,14 +24,14 @@ export function ProfileScreen() {
         <Text style={[styles.settingsHeading, palette && { color: palette.text }]}>Cài đặt</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingCopy}>
-            <Text style={[styles.settingTitle, palette && { color: palette.text }]}>Dark mode</Text>
+            <Text style={[styles.settingTitle, palette && { color: palette.text }]}>Giao diện tối</Text>
           </View>
           <Switch
             value={isDarkMode}
             onValueChange={toggleDarkMode}
             trackColor={{ false: '#CBD2D8', true: colors.green }}
             thumbColor={isDarkMode ? '#FFFFFF' : '#F4F5F6'}
-            accessibilityLabel="Bật hoặc tắt Dark mode"
+            accessibilityLabel="Bật hoặc tắt giao diện tối"
           />
         </View>
         {role === 'student' || role === 'lecturer' ? <PreferredStopSetting /> : null}

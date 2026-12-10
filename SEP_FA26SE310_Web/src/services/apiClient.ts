@@ -61,7 +61,10 @@ async function get<T>(path: string, accessToken: string, signal?: AbortSignal, m
     }
     const result = await response.json().catch(() => null) as { statusCode?: number; message?: string; data?: T | null } | null
     if (!response.ok || (result?.statusCode !== undefined && result.statusCode >= 400)) {
-      throw new ApiError(result?.message || 'Không thể tải dữ liệu.', response.ok ? result?.statusCode ?? response.status : response.status)
+      const message = result?.message === 'Vehicle or driver overlaps another trip'
+        ? 'Xe hoặc tài xế đã được phân công cho chuyến khác trong cùng thời gian.'
+        : result?.message || 'Không thể tải dữ liệu.'
+      throw new ApiError(message, response.ok ? result?.statusCode ?? response.status : response.status)
     }
     if (!result) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
     if (method === 'GET' && (result.data === undefined || result.data === null)) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)

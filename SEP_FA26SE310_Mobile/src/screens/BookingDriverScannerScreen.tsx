@@ -28,7 +28,7 @@ export function BookingDriverScannerScreen({booking,onBack,onDone}:{booking:Stud
   async function confirm(){
     if(pending.current||!active||!preview||qrSeconds(deadline.current)===0)return;pending.current=true;setBusy(true);setError('');
     try{const next=await apiPost<DriverQrCheckIn>('/student/bookings/'+booking.bookingId+'/boarding-qr/check-in',{qrCode:code.current},abort.current.signal);if(!mounted.current)return;setResult(next);setPreview(null);code.current='';}
-    catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Không thể check-in.');}
+    catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Không thể xác nhận lên xe.');}
     finally{pending.current=false;if(mounted.current)setBusy(false);}
   }
   return <View style={[s.screen,{backgroundColor:p.background}]}>
@@ -38,9 +38,9 @@ export function BookingDriverScannerScreen({booking,onBack,onDone}:{booking:Stud
       {busy?<ActivityIndicator style={{padding:24}}/>:null}{error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
       {preview?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
         <Text style={[s.title,{color:p.text}]}>{preview.fullName} · Ghế {preview.seatCode}</Text><Text style={[s.meta,{color:p.muted}]}>{preview.boardingStop} → {preview.alightingStop}</Text>
-        {preview.alreadyCheckedIn?<><Text style={[s.title,{color:p.text}]}>Đã check-in trước đó</Text><ScheduleButton title="Đóng" onPress={onDone}/></>:<><Text style={[s.meta,{color:seconds>0?p.muted:'#B84A43'}]}>{seconds>0?'QR còn '+seconds+'s':'QR đã hết hạn. Hãy quét mã mới.'}</Text><ScheduleButton title="Xác nhận lên xe" disabled={busy||seconds===0||!active} onPress={()=>void confirm()}/></>}
+        {preview.alreadyCheckedIn?<><Text style={[s.title,{color:p.text}]}>Đã xác nhận lên xe trước đó</Text><ScheduleButton title="Đóng" onPress={onDone}/></>:<><Text style={[s.meta,{color:seconds>0?p.muted:'#B84A43'}]}>{seconds>0?'QR còn '+seconds+' giây':'QR đã hết hạn. Hãy quét mã mới.'}</Text><ScheduleButton title="Xác nhận lên xe" disabled={busy||seconds===0||!active} onPress={()=>void confirm()}/></>}
       </View>:null}
-      {result?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}><Text accessibilityRole="alert" style={[s.title,{color:p.text}]}>{result.alreadyCheckedIn?'Đã check-in trước đó':'Check-in thành công'}</Text><Text style={[s.meta,{color:p.text}]}>Ghế {result.booking.seatCode}</Text><ScheduleButton title="Đóng" onPress={onDone}/></View>:null}
+      {result?<View style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}><Text accessibilityRole="alert" style={[s.title,{color:p.text}]}>{result.alreadyCheckedIn?'Đã xác nhận lên xe trước đó':'Xác nhận lên xe thành công'}</Text><Text style={[s.meta,{color:p.text}]}>Ghế {result.booking.seatCode}</Text><ScheduleButton title="Đóng" onPress={onDone}/></View>:null}
       {(preview&&!preview.alreadyCheckedIn||error)&&!busy?<ScheduleButton title="Quét lại" secondary onPress={reset}/>:null}
     </ScrollView>
   </View>;

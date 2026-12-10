@@ -100,7 +100,7 @@ export default function RolesPage({ request, write }: { request: AdminGet; write
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 8 }}>
           {permissions.map(permission => <label key={permission.id} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: 8, border: '1px solid #e4ebe7', borderRadius: 8, padding: 10 }}>
             <input type="checkbox" checked={selectedIds.has(permission.id)} onChange={event => setSelectedIds(current => { const next = new Set(current); event.target.checked ? next.add(permission.id) : next.delete(permission.id); return next })}/>
-            <span><strong>{permission.name}</strong><small style={{ display: 'block', color: '#718077' }}>{permission.code}</small></span>
+            <span>{permission.name}</span>
             <button type="button" className="secondary-button" onClick={() => openPermission(permission)}>Sửa tên</button>
           </label>)}
         </div>

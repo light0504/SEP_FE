@@ -1,3 +1,4 @@
+import { localizeUserMessage } from '../utils/localizeUserMessage';
 import { API_BASE_URL, ApiError } from './apiClient';
 
 export interface AuthSession {
@@ -69,7 +70,7 @@ async function post(path: string, body: unknown, accessToken?: string): Promise<
 
     const result = await response.json().catch(() => null) as ApiEnvelope | null;
     if (!response.ok || !result || (result.statusCode !== undefined && result.statusCode >= 400)) {
-      throw new ApiError(result?.message || 'Yêu cầu không thành công. Vui lòng thử lại.', response.ok ? result?.statusCode ?? response.status : response.status);
+      throw new ApiError(localizeUserMessage(result?.message || 'Yêu cầu không thành công. Vui lòng thử lại.', 'Đăng nhập thất bại. Vui lòng thử lại.'), response.ok ? result?.statusCode ?? response.status : response.status);
     }
     return result;
   } finally {

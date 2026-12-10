@@ -28,6 +28,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const [dateMode, setDateMode] = useState<'dates' | 'recurring'>('dates')
   const [recurrence, setRecurrence] = useState(()=>({...initialRecurrence(),startDate:initialDate}))
   const recurrenceRequest = useRef<{ signature: string; key: string } | null>(null)
+  const initialTripSelected = useRef(Boolean(initialValues))
   const [slot, setSlot] = useState(String(initialValues?.slot ?? 1))
   const [settings, setSettings] = useState<AcademicSettings | null>(null)
   const [timeDrafts, setTimeDrafts] = useState<Record<string, {departureTime:string;arrivalTime:string}>>({})
@@ -65,6 +66,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
   const slotTimings:SlotTiming[]=phases.flatMap(phase=>{const value=phaseTimes(phase);return value?[{phase,...value}]:[]})
   const timingInput={semester,settings,route:selectedRoute,slot:Number(slot),dates:previewDates,slotTimings,recurring:dateMode==='recurring'}
   const localPreview=calculateTripTimings({...timingInput,validateDeparture:false})
+  const slotTimingError = slot && selectedRoute && settings && (localPreview.error.startsWith('Điền đủ thời gian xuất phát') || localPreview.error.startsWith('Thời gian xuất phát phải trước thời gian đến')) ? localPreview.error : ''
   const timings=localPreview.timings
   const previewReady=timings.length>0&&!localPreview.error
   useEffect(()=>{
@@ -74,6 +76,30 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
     request<AcademicSettings>('/admin/academic-calendar?semesterId='+semester.semesterId,controller.signal).then(value=>{if(!controller.signal.aborted)setSettings(value)}).catch(reason=>{if(!controller.signal.aborted)setError(reason instanceof Error?reason.message:'Không tải được lịch.')})
     return()=>controller.abort()
   },[semester?.semesterId,request])
+  useEffect(()=>{
+    if(initialTripSelected.current||!semester||!settings||!selectedRoute||selectedRoute.stops.length<2)return
+    initialTripSelected.current=true
+    const firstDate=todayVN()>semester.startDate?todayVN():semester.startDate
+    const firstTimestamp=Date.parse(firstDate+'T00:00:00Z')
+    const lastTimestamp=Date.parse(semester.endDate+'T00:00:00Z')
+    for(let timestamp=firstTimestamp;timestamp<=lastTimestamp;timestamp+=86400000){
+      const date=new Date(timestamp).toISOString().slice(0,10)
+      const phase=schoolPhase({...semester,calendarPeriods:settings.calendarPeriods},date)
+      if(!phase)continue
+      for(const option of slotOptions({...semester,calendarPeriods:settings.calendarPeriods},date)){
+        const key=`${semester.semesterId}:${phase}:${option.slot}`
+        const clock=timeDrafts[key]??defaultTripClock(settings,selectedRoute,phase,option.slot)
+        if(!clock)continue
+        const result=calculateTripTimings({semester,settings,route:selectedRoute,slot:option.slot,dates:[date],slotTimings:[{phase,...clock}],recurring:false,now:Date.now()})
+        if(!result.error&&result.timings.length){
+          setDates([date])
+          setSlot(String(option.slot))
+          setRecurrence(old=>({...old,startDate:date}))
+          return
+        }
+      }
+    }
+  },[semester,settings,selectedRoute,timeDrafts])
   useEffect(()=>{if(slot&&!options.some(s=>String(s.slot)===slot))setSlot('')},[slot,commonCount])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -121,6 +147,7 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
       <label>Tài xế<input required list={driversList} maxLength={420} autoComplete="off" value={details.driver} onChange={event => setDetails({ ...details, driver: event.target.value })} /></label>
       <datalist id={driversList}>{staff.filter(person => person.role === 'DRIVER').map(person => <option key={person.userId} value={staffLabel(person)} />)}</datalist>
       <label>Slot<select required value={slot} onChange={event => setSlot(event.target.value)}><option value="">Chọn slot</option>{options.map(item => <option key={item.slot} value={item.slot}>{item.label}</option>)}</select></label>
+      {slotTimingError && <p className="slot-time-error" role="alert">{slotTimingError}</p>}
       {slot && phases.map(phase=><section className="slot-time-fields" key={phase}>
         {phases.length>1&&<h3 className="field-heading">{phaseLabel(phase)}</h3>}
         <div className="form-row">{(['departureTime','arrivalTime'] as const).map((field,index)=><label key={field}>{index===0?'Thời gian xuất phát':'Thời gian đến'}<input type="time" value={phaseTimes(phase)?.[field]??''} onChange={event=>setTimeDrafts(old=>({...old,[timeKey(phase)]:{...(old[timeKey(phase)]??phaseTimes(phase)??{departureTime:'',arrivalTime:''}),[field]:event.target.value}}))} /></label>)}</div>

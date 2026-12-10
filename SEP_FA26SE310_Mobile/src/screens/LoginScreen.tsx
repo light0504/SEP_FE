@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { prepareGoogleSignIn } from '../services/googleSignIn';
 import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../theme/colors';
+import { localizeUserMessage } from '../utils/localizeUserMessage';
 
 interface Props { onSignIn: () => Promise<void>; onPasswordLogin: () => void }
 
@@ -18,7 +19,7 @@ export function LoginScreen({ onSignIn }: Props) {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true);
     try { await onSignIn(); }
-    catch (error) { if (mounted.current) Alert.alert('Không thể đăng nhập', error instanceof Error ? error.message : 'Vui lòng thử lại.'); }
+    catch (error) { if (mounted.current) Alert.alert('Không thể đăng nhập', error instanceof Error ? localizeUserMessage(error.message, 'Đăng nhập thất bại. Vui lòng thử lại.') : 'Vui lòng thử lại.'); }
     finally { busyRef.current = false; if (mounted.current) setBusy(false); }
   };
 
@@ -31,7 +32,7 @@ export function LoginScreen({ onSignIn }: Props) {
         <View pointerEvents="none" style={styles.shapeBottom} />
 
         <View style={styles.identity}>
-          <Image source={require('../assets/logo.png')} style={styles.logoPlaceholder} resizeMode="contain" accessibilityLabel="FPT University logo" />
+          <Image source={require('../assets/logo.png')} style={styles.logoPlaceholder} resizeMode="contain" accessibilityLabel="Logo Đại học FPT" />
           <Text style={styles.universityName}>FPT University</Text>
           <Text style={styles.productName}>FBus</Text>
         </View>
@@ -39,13 +40,13 @@ export function LoginScreen({ onSignIn }: Props) {
 
       <View style={styles.sheet}>
         <ScrollView contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>Sign In</Text>
+          <Text style={styles.title}>Đăng nhập</Text>
 
           <View style={styles.divider} />
 
           <TouchableOpacity accessibilityRole="button" disabled={busy} accessibilityState={{ busy }} onPress={() => { void signIn(); }} style={styles.googleButton}>
             <View style={styles.googleIcon}><Text style={styles.googleG}>G</Text></View>
-            <Text style={styles.googleText}>{busy ? 'Đang đăng nhập…' : 'Sign in with Google'}</Text>
+            <Text style={styles.googleText}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập bằng Google'}</Text>
           </TouchableOpacity>
 
 

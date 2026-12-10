@@ -10,6 +10,7 @@
 .academic-settings input[type=time] { width:100%; min-width:0; padding:9px 6px; }
 .academic-settings th:first-child { width:14%; }
 .academic-settings .table-scroll table { min-width:660px; }
+.slot-time-error { margin:-8px 0 10px; color:#b13e39; font-size:12px; line-height:1.4; font-weight:600; }
 .slot-time-fields { margin:0 0 14px; }
 .slot-time-fields .form-row { margin-bottom:0; }
 .route-point { grid-template-columns:minmax(0,1fr); }

@@ -37,7 +37,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { boo
       {booking.semesterName ? <Detail label="Học kỳ" value={booking.semesterName} isDarkMode={isDarkMode} /> : null}
       {booking.cancellationReason === 'TRIP_CANCELLED' && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />
-      {booking.checkedInAt ? <Detail label="Check-in lúc" value={formatBookingTimestamp(booking.checkedInAt)} isDarkMode={isDarkMode} /> : null}
+      {booking.checkedInAt ? <Detail label="Lúc xác nhận lên xe" value={formatBookingTimestamp(booking.checkedInAt)} isDarkMode={isDarkMode} /> : null}
       {booking.alightedAt ? <Detail label="Xuống xe lúc" value={formatBookingTimestamp(booking.alightedAt)} isDarkMode={isDarkMode} /> : null}
       {booking.cancelledAt ? <Detail label={booking.cancellationReason === 'NO_SHOW' ? 'Vắng mặt lúc' : 'Hủy lúc'} value={formatBookingTimestamp(booking.cancelledAt)} isDarkMode={isDarkMode} /> : null}
       {onCancel ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onCancel} style={styles.action}>

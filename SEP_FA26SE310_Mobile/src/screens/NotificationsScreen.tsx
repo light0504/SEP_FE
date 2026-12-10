@@ -4,6 +4,7 @@ import { SubPageHeader } from '../components/SubPageHeader';
 import { SemesterFilter } from '../components/SemesterFilter';
 import { ScheduleButton, scheduleStyles as styles, useSchedulePalette } from '../components/ScheduleControls';
 import { useAppContext } from '../context/AppContext';
+import { localizeUserMessage } from '../utils/localizeUserMessage';
 import type { PassengerNotice } from '../types/notifications';
 import { formatBookingTimestamp } from '../utils/bookingPresentation';
 
@@ -46,7 +47,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
       {loading ? <ActivityIndicator /> : error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={() => setVersion(value => value + 1)} /></>
         : !rows.length ? <Text style={[styles.meta, { color: palette.muted }]}>Chưa có thông báo mới.</Text>
         : rows.map(item => <View key={item.notificationId} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.meta, { color: palette.text }]}>{item.message}</Text>
+          <Text style={[styles.meta, { color: palette.text }]}>{localizeUserMessage(item.message, 'Thông báo mới.')}</Text>
           <Text style={[styles.meta, { color: palette.muted }]}>{formatBookingTimestamp(item.createdAt)}</Text>
         </View>)}
     </ScrollView>
