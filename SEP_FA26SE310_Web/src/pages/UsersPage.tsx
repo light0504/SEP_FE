@@ -27,6 +27,10 @@ export default function UsersPage({ request, write, download }: { request: Admin
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null)
   const [selectedRole, setSelectedRole] = useState('')
   const [savingRole, setSavingRole] = useState(false)
+  const [forceLogoutUser, setForceLogoutUser] = useState<AdminUser | null>(null)
+  const [forceLoggingOut, setForceLoggingOut] = useState(false)
+  const [forceLogoutError, setForceLogoutError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -94,6 +98,22 @@ export default function UsersPage({ request, write, download }: { request: Admin
     }
   }
 
+  async function forceLogout() {
+    if (!forceLogoutUser) return
+    setForceLoggingOut(true)
+    setForceLogoutError('')
+    setSuccessMessage('')
+    try {
+      await write<null>('POST', `/session/force-logout/${forceLogoutUser.userId}`, {})
+      setSuccessMessage(`Đã buộc ${forceLogoutUser.fullName || forceLogoutUser.username} đăng xuất khỏi tất cả thiết bị.`)
+      setForceLogoutUser(null)
+    } catch (reason) {
+      setForceLogoutError(reason instanceof Error ? reason.message : 'Không thể buộc người dùng đăng xuất.')
+    } finally {
+      setForceLoggingOut(false)
+    }
+  }
+
   return <section className="panel table-panel users-panel" aria-busy={loading}>
     <div className="panel-heading table-heading users-heading">
       <h2>Danh sách người dùng</h2>
@@ -105,6 +125,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
       </select></label>
       {data ? <span>{totalElements.toLocaleString('vi-VN')} tài khoản</span> : null}
     </div>
+    {successMessage ? <div className="users-success" role="status">{successMessage}</div> : null}
     {loading ? <div className="users-message" role="status">Đang tải danh sách người dùng…</div> : error ? <div className="users-message users-error" role="alert">
       <p>{error}</p>
       <button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
@@ -119,7 +140,7 @@ export default function UsersPage({ request, write, download }: { request: Admin
           <td>{user.role}</td>
           <td><span className={`status ${!user.locked && user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.locked ? 'Đã khóa' : user.status === 'ACTIVE' ? 'Hoạt động' : user.status === 'DISABLED' ? 'Vô hiệu hóa' : user.status}</span></td>
           <td>{priorityLevels[(user.bookingGroup || 'REGULAR') as PriorityGroup] ?? '—'}</td>
-          <td><button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button></td>
+          <td><div className="user-row-actions"><button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button><button className="secondary-button force-logout-button" onClick={() => { setForceLogoutError(''); setForceLogoutUser(user) }}>Buộc đăng xuất</button></div></td>
         </tr>) : <tr><td className="empty-state" colSpan={7}>Chưa có người dùng nào.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination">
@@ -144,6 +165,14 @@ export default function UsersPage({ request, write, download }: { request: Admin
       <div className="modal-actions">
         <button type="button" className="secondary-button" disabled={savingRole} onClick={() => setEditingUser(null)}>Hủy</button>
         <button type="button" className="primary-button" disabled={savingRole || !selectedRole || selectedRole === editingUser.role} onClick={() => void updateRole()}>{savingRole ? 'Đang lưu…' : 'Lưu vai trò'}</button>
+      </div>
+    </Modal> : null}
+    {forceLogoutUser ? <Modal title={`Buộc đăng xuất ${forceLogoutUser.fullName || forceLogoutUser.username}`} busy={forceLoggingOut} onClose={() => setForceLogoutUser(null)}>
+      <p>Tài khoản sẽ bị đăng xuất khỏi tất cả thiết bị. Access token và refresh token hiện tại sẽ không còn hiệu lực.</p>
+      {forceLogoutError ? <p role="alert" className="operation-error">{forceLogoutError}</p> : null}
+      <div className="modal-actions">
+        <button type="button" className="secondary-button" disabled={forceLoggingOut} onClick={() => setForceLogoutUser(null)}>Đóng</button>
+        <button type="button" className="primary-button" disabled={forceLoggingOut} onClick={() => void forceLogout()}>{forceLoggingOut ? 'Đang thực hiện…' : 'Buộc đăng xuất'}</button>
       </div>
     </Modal> : null}
   </section>

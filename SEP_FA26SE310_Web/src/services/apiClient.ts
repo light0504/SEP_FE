@@ -39,8 +39,9 @@ async function get<T>(path: string, accessToken: string, signal?: AbortSignal, m
     if (!response.ok || (result?.statusCode !== undefined && result.statusCode >= 400)) {
       throw new ApiError(result?.message || 'Không thể tải dữ liệu.', response.ok ? result?.statusCode ?? response.status : response.status)
     }
-    if (!result || result.data === undefined || result.data === null) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
-    return result.data
+    if (!result) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
+    if (method === 'GET' && (result.data === undefined || result.data === null)) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
+    return result.data as T
   } catch (error) {
     if (signal?.aborted || error instanceof ApiError) throw error
     if (controller.signal.aborted) throw new Error('Máy chủ phản hồi chậm. Vui lòng thử lại.')

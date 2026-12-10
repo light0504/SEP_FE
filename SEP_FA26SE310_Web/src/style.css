@@ -15,4 +15,4 @@
 
 .sidebar nav{margin-top:26px}.sidebar-signout{width:100%;margin-bottom:12px}.sidebar-signout:disabled{opacity:.6;cursor:wait}.sidebar-signout:focus-visible{outline:2px solid #75d3a4;outline-offset:2px}.content-menu{margin:0 0 16px;min-width:40px;min-height:40px;padding:8px;border:1px solid #dfe7e3;border-radius:8px;background:white}.user-row>div:last-child{min-width:0}.user-row strong,.user-row small{overflow-wrap:anywhere}
 
-.users-table.users-accounts-table{min-width:860px}
+.user-row-actions{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.force-logout-button{color:#a84646;border-color:#e3bbb7}.force-logout-button:hover{background:#fff5f4;border-color:#d89a94}.users-success{margin:0 18px 14px;padding:10px 12px;border-radius:8px;background:#edf8f2;border:1px solid #cde8da;color:#277052;font-size:12px}.users-table.users-accounts-table{min-width:980px}
