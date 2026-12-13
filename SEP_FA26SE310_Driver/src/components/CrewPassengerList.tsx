@@ -1,36 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ScheduleSelect, useSchedulePalette, scheduleStyles as s } from './ScheduleControls';
 import { CrewPassengerSheet } from './CrewPassengerSheet';
 import { isCrewAtStop, passengerLabels, type CrewDetail } from '../types/crew';
 
 interface Props {
-  detail: CrewDetail; busy: boolean; readOnly?: boolean; serverClockOffset: number;
+  detail: CrewDetail; busy: boolean; readOnly?: boolean;
   initialStatus?: string; initialStop?: string; onMark: (bookingId: number, action: string) => void;
 }
 
-export function CrewPassengerList({ detail, busy, readOnly = false, serverClockOffset, initialStatus = 'all', initialStop = 'all', onMark }: Props) {
+export function CrewPassengerList({ detail, busy, readOnly = false, initialStatus = 'all', initialStop = 'all', onMark }: Props) {
   const palette = useSchedulePalette();
   const [query, setQuery] = useState('');
   const [stop, setStop] = useState(initialStop);
   const [status, setStatus] = useState(initialStatus);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [releaseReady, setReleaseReady] = useState(false);
   const { passengers, operation, trip } = detail;
   const canMark = !readOnly && detail.canManagePassengers && isCrewAtStop(detail);
-  const currentStop = trip.stops.find(item => item.position === operation.currentStopPosition);
-  const cutoff = currentStop?.arrivalAt;
-
-  useEffect(() => {
-    setReleaseReady(false);
-    if (!canMark || !cutoff) return;
-    const remaining = Date.parse(cutoff + '+07:00') - (Date.now() + serverClockOffset);
-    if (!Number.isFinite(remaining)) return;
-    if (remaining <= 0) { setReleaseReady(true); return; }
-    const timer = setTimeout(() => setReleaseReady(true), remaining);
-    return () => clearTimeout(timer);
-  }, [canMark, cutoff, serverClockOffset]);
 
   const search = query.trim().toLowerCase();
   const rows = passengers.filter(passenger =>
@@ -49,7 +36,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, serverClockO
   function act(action: string) {
     if (!selected || busy || readOnly) return;
     if (action === 'NO_SHOW') {
-      if (!canCheckIn || !releaseReady) return;
+      if (!canCheckIn) return;
       Alert.alert('Không lên xe?', selected.fullName + ' · Ghế ' + selected.seatCode, [
         { text: 'Hủy', style: 'cancel' },
         { text: 'Xác nhận', style: 'destructive', onPress: () => { setSelectedId(null); onMark(selected.bookingId, 'NO_SHOW'); } },
@@ -90,7 +77,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, serverClockO
       <Text style={{ color: palette.muted, fontSize: 22 }}>›</Text>
     </TouchableOpacity>)}
     {selected ? <CrewPassengerSheet passenger={selected} busy={busy} canCheckIn={canCheckIn} canCheckOut={canCheckOut}
-      canMarkAbsent={canCheckIn && releaseReady} absenceAvailableAt={cutoff?.slice(11, 16)} onAction={act} onClose={() => { if (!busy) setSelectedId(null); }} /> : null}
+      canMarkAbsent={canCheckIn} onAction={act} onClose={() => { if (!busy) setSelectedId(null); }} /> : null}
   </>;
 }
 const styles = StyleSheet.create({

@@ -12,8 +12,8 @@ export const isOnTime = (trip: OperationalTrip):boolean|null => trip.status!=='C
 export const reportPhaseLabel=(phase:ReportPhase)=>phase==='LEGACY'?'Lịch đã lưu theo chuyến':phaseLabel(phase)
 export const reportStatusLabels:Record<ReportTripStatus,string>={SCHEDULED:'Chưa chạy',PAUSED:'Tạm dừng',IN_PROGRESS:'Đang chạy',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy'}
 
-export async function loadReportDataset(request:AdminGet,semesterId:number,signal?:AbortSignal){
-  const data=await request<ReportDataset>('/admin/statistics?semesterId='+semesterId,signal)
+export async function loadReportDataset(request:AdminGet,semesterId:number,signal?:AbortSignal,filters?:ReportFilters){
+  const data=unpackReport(await request<unknown>('/admin/statistics?compact=true&semesterId='+semesterId+(filters?'&from='+filters.from+'&to='+filters.to+(filters.routeId?'&routeId='+filters.routeId:''):''),signal)) as ReportDataset
   if(data.source!=='DATABASE')throw new Error('Dữ liệu báo cáo không hợp lệ.')
   return data
 }
@@ -171,4 +171,14 @@ export function downloadReportCsv(rows: unknown[][], filename: string) {
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function unpackReport(value:unknown):unknown {
+ if(Array.isArray(value))return value.map(unpackReport);
+ if(value&&typeof value==='object'){
+  const node=value as Record<string,unknown>;
+  if(Array.isArray(node.$columns)&&Array.isArray(node.$rows))return (node.$rows as unknown[][]).map(row=>Object.fromEntries((node.$columns as string[]).map((key,i)=>[key,unpackReport(row[i])])));
+  return Object.fromEntries(Object.entries(node).map(([key,item])=>[key,unpackReport(item)]));
+ }
+ return value;
 }

@@ -13,7 +13,7 @@ export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
   const { apiGet, apiPut, role, authSession,semesterId } = useAppContext(); const palette = useSchedulePalette(); const today = useTodayDate();
   const [plans, setPlans] = useState<BookingPlan[]>([]); const [selected, setSelected] = useState<BookingPlan | null>(null);
   const [creating, setCreating] = useState(false); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0); const busyRef = useRef(false);
+  const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0); const busyRef = useRef(false); const detailAbort=useRef<AbortController|null>(null);
   useEffect(() => {
     if (role !== 'lecturer' || !authSession) { setLoading(false); return; }
     const controller = new AbortController(); setLoading(true); setError('');
@@ -22,7 +22,13 @@ export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [apiGet, role, !!authSession, attempt]);
-  useEffect(()=>{setSelected(null);setCreating(false);},[semesterId]);
+  useEffect(()=>{setSelected(null);setCreating(false);return()=>detailAbort.current?.abort();},[semesterId]);
+  async function openPlan(id:number) {
+    detailAbort.current?.abort();const controller=new AbortController();detailAbort.current=controller;setLoading(true);setError('');
+    try{const plan=await apiGet<BookingPlan>('/lecturer/booking-plans/'+id,controller.signal);if(!controller.signal.aborted)setSelected(plan);}
+    catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Không thể tải lịch.');}
+    finally{if(!controller.signal.aborted)setLoading(false);}
+  }
   function save(plan: BookingPlan) { setPlans(current => [plan, ...current.filter(item => item.planId !== plan.planId)]); setSelected(plan); setCreating(false); setError(''); }
   async function update(action: 'retry' | 'cancel') {
     if (!selected || busyRef.current) return;
@@ -52,7 +58,7 @@ export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
           <ScheduleButton title="Tải lại" secondary onPress={() => setAttempt(value => value + 1)} disabled={loading} />
           {loading ? <ActivityIndicator /> : null}
           {!loading && !error && !plans.length ? <Text style={[styles.meta, { color: palette.muted }]}>Chưa có lịch dài hạn.</Text> : null}
-          {plans.map(plan => <View key={plan.planId} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}><Text style={[styles.title, { color: palette.text }]}>{plan.boardingStop} → {plan.alightingStop}</Text><Text style={[styles.meta, { color: palette.muted }]}>{formatCalendarDate(plan.startDate)} – {formatCalendarDate(plan.endDate)} · Slot {plan.slot}</Text><Text style={[styles.meta, { color: palette.muted }]}>{plan.status === 'ACTIVE' ? 'Đang hoạt động' : 'Đã hủy'}</Text><ScheduleButton title="Chi tiết" secondary onPress={() => { setError(''); setSelected(plan); }} /></View>)}
+          {plans.map(plan => <View key={plan.planId} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}><Text style={[styles.title, { color: palette.text }]}>{plan.boardingStop} → {plan.alightingStop}</Text><Text style={[styles.meta, { color: palette.muted }]}>{formatCalendarDate(plan.startDate)} – {formatCalendarDate(plan.endDate)} · Slot {plan.slot}</Text><Text style={[styles.meta, { color: palette.muted }]}>{plan.status === 'ACTIVE' ? 'Đang hoạt động' : 'Đã hủy'}</Text><ScheduleButton title="Chi tiết" secondary disabled={loading} onPress={() => {void openPlan(plan.planId);}} /></View>)}
         </>}
       </>}
     </ScrollView>

@@ -4,9 +4,9 @@ import { CrewSheet } from './CrewSheet';
 import { ScheduleButton, scheduleStyles as s, useSchedulePalette } from './ScheduleControls';
 import { passengerLabels, type CrewPassenger } from '../types/crew';
 
-export function CrewPassengerSheet({ passenger, busy, canCheckIn, canCheckOut, canMarkAbsent, absenceAvailableAt, onAction, onClose }: {
+export function CrewPassengerSheet({ passenger, busy, canCheckIn, canCheckOut, canMarkAbsent, onAction, onClose }: {
   passenger: CrewPassenger; busy: boolean; canCheckIn: boolean; canCheckOut: boolean;
-  canMarkAbsent: boolean; absenceAvailableAt?: string; onAction: (action: string) => void; onClose: () => void;
+  canMarkAbsent: boolean; onAction: (action: string) => void; onClose: () => void;
 }) {
   const palette = useSchedulePalette();
   return <CrewSheet title={passenger.fullName} busy={busy} onClose={onClose}>
@@ -22,6 +22,5 @@ export function CrewPassengerSheet({ passenger, busy, canCheckIn, canCheckOut, c
       style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: '#B74C4C', fontWeight: '700' }}>Không lên xe</Text>
     </TouchableOpacity> : null}
-    {canCheckIn && !canMarkAbsent && absenceAvailableAt ? <Text style={[s.meta, { color: palette.muted }]}>Ghi nhận vắng từ {absenceAvailableAt}.</Text> : null}
   </CrewSheet>;
 }

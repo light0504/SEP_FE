@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { AdminWrite } from '../services/apiClient'
-import type { ApiRoute, ApiTrip, StaffMember, Vehicle, TripCreatePreset } from '../types/transport'
+import type { ApiRoute, StaffMember, Vehicle, TripCreatePreset } from '../types/transport'
 import { todayVN } from '../utils/calendar'
 import MultiDatePicker from './MultiDatePicker'
 import TripRecurrenceEditor from './TripRecurrenceEditor'
@@ -15,7 +15,7 @@ import '../styles/academicCalendar.css'
 
 export default function TripCreateForm({ routes, vehicles, staff, write, onBusy, onCreated, onClose, initialValues }: {
   initialValues?: TripCreatePreset;
-  routes: ApiRoute[]; vehicles: Vehicle[]; staff: StaffMember[]; write: AdminWrite; onBusy: (value: boolean) => void; onCreated: (trips: ApiTrip[]) => void; onClose: () => void;
+  routes: ApiRoute[]; vehicles: Vehicle[]; staff: StaffMember[]; write: AdminWrite; onBusy: (value: boolean) => void; onCreated: (result: {createdCount:number;firstDate?:string}) => void; onClose: () => void;
 }) {
   const {semester,request}=useSemester()
   const initialDate=initialValues?.date ?? (semester && todayVN()<semester.startDate?semester.startDate:todayVN())
@@ -120,13 +120,13 @@ export default function TripCreateForm({ routes, vehicles, staff, write, onBusy,
         vehicle: details.vehicle.trim(), capacity: Number(details.capacity),
         driver: driver?.fullName || details.driver.trim(), driverId: driver?.userId ?? null,
       }
-      if (dateMode === 'dates') onCreated(await write<ApiTrip[]>('POST', '/admin/trips/batch', { ...payload, dates }))
+      if (dateMode === 'dates') onCreated(await write<{createdCount:number;firstDate?:string}>('POST', '/admin/trips/batch?compact=true', { ...payload, dates }))
       else {
         const rule = { ...payload, startDate: recurrence.startDate, intervalWeeks: recurrence.intervalWeeks, weekdays: [...recurrence.weekdays].sort(), endType: recurrence.endType, untilDate: recurrence.endType === 'UNTIL' ? recurrence.untilDate : null, weeks: recurrence.endType === 'WEEKS' ? recurrence.weeks : null }
         const signature = JSON.stringify(rule)
         if (recurrenceRequest.current?.signature !== signature) recurrenceRequest.current = { signature, key: 'recurrence-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) }
-        const created = await write<{ trips: ApiTrip[] }>('POST', '/admin/trips/recurring', { ...rule, idempotencyKey: recurrenceRequest.current.key })
-        onCreated(created.trips)
+        const created = await write<{createdCount:number;firstDate?:string}>('POST', '/admin/trips/recurring?compact=true', { ...rule, idempotencyKey: recurrenceRequest.current.key })
+        onCreated(created)
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể tạo chuyến.') }
     finally { setSaving(false); onBusy(false) }

@@ -49,7 +49,8 @@ async function get<T>(path: string, accessToken: string, signal?: AbortSignal, m
   const timeout = setTimeout(abort, method === 'GET' ? 90_000 : 60_000)
   const multipart = body instanceof FormData
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const target=path.split('?')[0]==='/admin/users'?path+(path.includes('?')?'&':'?')+'compact=true':path
+    const response = await fetch(`${API_BASE_URL}${target}`, {
       method,
       headers: { Accept: '*/*', Authorization: `Bearer ${accessToken}`, ...(body !== undefined && !multipart ? { 'Content-Type': 'application/json' } : {}) },
       ...(body !== undefined ? { body: multipart ? body : JSON.stringify(body) } : {}),

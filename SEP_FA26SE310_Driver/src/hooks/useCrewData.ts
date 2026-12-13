@@ -22,11 +22,19 @@ export function useCrewData<T>(path: string) {
  const write=async(url:string,body:unknown)=>{
   if(busyRef.current)return;
   busyRef.current=true;version.current++;setLoading(false);setBusy(true);setError('');setActionError('');
-  try{const value=await apiPut<T>(url,body);if(mounted.current)setData(value);return value;}
+  try{const value=await apiPut<T>(url,body);const merged=mergeCrewData(data,value);if(mounted.current)setData(merged);return merged;}
   catch(reason){if(mounted.current){setActionError(reason instanceof Error?reason.message:'Không thể cập nhật.');setAttempt(n=>n+1);}}
   finally{busyRef.current=false;if(mounted.current)setBusy(false);}
  };
- const replace=useCallback((value:T)=>{version.current++;setData(value);setLoading(false);setError('');setActionError('');},[]);
+ const replace=useCallback((value:T)=>{version.current++;setData(current=>mergeCrewData(current,value));setLoading(false);setError('');setActionError('');},[]);
  return {data,loading,error:actionError||error,busy,reload,write,replace};
 }
 
+
+export function mergeCrewData<T>(current:T|null, update:T):T {
+ const patch=update as unknown as {patch?:boolean;trip?:object;passengers?:{bookingId:number}[]};
+ if(!current||!patch.patch)return update;
+ const old=current as unknown as {trip:object;passengers:{bookingId:number}[]};
+ const passengers=patch.passengers?old.passengers.map(p=>patch.passengers!.find(v=>v.bookingId===p.bookingId)||p).concat(patch.passengers.filter(p=>!old.passengers.some(v=>v.bookingId===p.bookingId))):old.passengers;
+ return {...current,...update,trip:{...old.trip,...patch.trip},passengers} as T;
+}

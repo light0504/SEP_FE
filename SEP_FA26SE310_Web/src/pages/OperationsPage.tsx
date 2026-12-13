@@ -125,7 +125,7 @@ export default function OperationsPage({ page, request, write }: { page: Exclude
       {catalogLoading ? <p role="status">Đang tải…</p> : catalogError ? <>
         <p role="alert" className="operation-error">{catalogError}</p><button className="secondary-button" onClick={() => setCatalogAttempt(value => value + 1)}>Thử lại</button>
       </> : !routes.length ? <p>Chưa có tuyến xe.</p> : <TripCreateForm initialValues={tripPreset ?? undefined} routes={routes} vehicles={vehicles} staff={staff} write={write} onBusy={setBusy} onClose={close}
-        onCreated={created => { setForm(null); setTripPreset(null); if (created[0]) setWeek(startOfWeek(created[0].date)); setNotice(created.length ? `Đã tạo ${created.length} chuyến` : 'Đã lưu lịch lặp'); setAttempt(value => value + 1) }} />}
+        onCreated={created => { setForm(null); setTripPreset(null); if (created.firstDate) setWeek(startOfWeek(created.firstDate)); setNotice(created.createdCount ? `Đã tạo ${created.createdCount} chuyến` : 'Đã lưu lịch lặp'); setAttempt(value => value + 1) }} />}
     </Modal> : null}
   </>
 }

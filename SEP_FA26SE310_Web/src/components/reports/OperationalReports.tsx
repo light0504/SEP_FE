@@ -14,29 +14,34 @@ import '../../styles/operationalReports.css'
 
 export default function OperationalReports(){
   const {semester,request}=useSemester()
-  const [data,setData]=useState<ReportDataset|null>(null),[error,setError]=useState(''),[attempt,setAttempt]=useState(0)
-  useEffect(()=>{
-    setData(null);setError('')
-    if(!semester)return
-    const controller=new AbortController()
-    loadReportDataset(request,semester.semesterId,controller.signal).then(result=>{
-      if(!controller.signal.aborted)setData(result)
-    }).catch(reason=>{if(!controller.signal.aborted)setError(reason instanceof Error?reason.message:'Không tải được báo cáo.')})
-    return()=>controller.abort()
-  },[semester,request,attempt])
   if(!semester)return null
-  if(error)return <section className="panel"><p role="alert" className="operation-error">{error}</p><button className="secondary-button" onClick={()=>setAttempt(value=>value+1)}>Thử lại</button></section>
-  if(!data)return <section className="panel users-message" role="status">Đang tải…</section>
-  return <ReportDashboard key={semester.semesterId+':'+attempt} semester={semester} data={data} onRefresh={()=>setAttempt(value=>value+1)}/>
+  return <ScopedReports key={semester.semesterId} semester={semester} request={request}/>
+}
+function ScopedReports({semester,request}:{semester:Semester;request:import('../../services/apiClient').AdminGet}){
+  const today=todayVN(),latest=today<semester.startDate?semester.startDate:today>semester.endDate?semester.endDate:today
+  const [scope,setScope]=useState<ReportFilters>({from:addDays(latest,-6)<semester.startDate?semester.startDate:addDays(latest,-6),to:latest,routeId:''})
+  const [data,setData]=useState<ReportDataset|null>(null),[error,setError]=useState(''),[attempt,setAttempt]=useState(0),[loading,setLoading]=useState(true)
+  useEffect(()=>{
+    const controller=new AbortController();setLoading(true);setError('')
+    loadReportDataset(request,semester.semesterId,controller.signal,scope).then(result=>{if(!controller.signal.aborted)setData(result)})
+      .catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Không tải được báo cáo.')})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false)})
+    return()=>controller.abort()
+  },[semester.semesterId,request,scope,attempt])
+  return <div aria-busy={loading}>
+    {loading&&<p role="status">Đang tải…</p>}
+    {error&&<p role="alert">{error}<button onClick={()=>setAttempt(v=>v+1)}>Thử lại</button></p>}
+    <div hidden={loading||!!error}>{data&&<ReportDashboard semester={semester} data={data} onScopeChange={setScope} onRefresh={()=>setAttempt(v=>v+1)}/>}</div>
+  </div>
 }
 
 type Workspace='overview'|'slot'|'frequency'|'resource'
 const workspaces:{id:Workspace;label:string}[]=[{id:'overview',label:'Tổng quan'},{id:'slot',label:'Theo slot'},{id:'frequency',label:'Theo tuần / thứ'},{id:'resource',label:'Theo tuyến / nhân sự / xe'}]
 
-function ReportDashboard({semester,data,onRefresh}:{semester:Semester;data:ReportDataset;onRefresh:()=>void}){
+function ReportDashboard({semester,data,onRefresh,onScopeChange}:{semester:Semester;data:ReportDataset;onRefresh:()=>void;onScopeChange:(filters:ReportFilters)=>void}){
   const today=todayVN()
-  const latest=today<data.from?data.from:today>data.to?data.to:today
-  const [filters,setFilters]=useState<ReportFilters>({from:addDays(latest,-6)<data.from?data.from:addDays(latest,-6),to:latest,routeId:''})
+  const latest=today<semester.startDate?semester.startDate:today>semester.endDate?semester.endDate:today
+  const [filters,setFilters]=useState<ReportFilters>({from:addDays(latest,-6)<semester.startDate?semester.startDate:addDays(latest,-6),to:latest,routeId:''})
   const [draft,setDraft]=useState(filters),[error,setError]=useState('')
   const [workspace,setWorkspace]=useState<Workspace>('overview')
   const [slotView,setSlotView]=useState<SlotReportView>({period:'day',page:0})
@@ -50,15 +55,15 @@ function ReportDashboard({semester,data,onRefresh}:{semester:Semester;data:Repor
   const summary=summarizeReport(trip?[trip]:selectedTrips,data,!trip&&selection?.group==='stop'?selection.id:undefined)
   const stateKey=filters.from+filters.to+filters.routeId+(selection?.group??'')+(selection?.id??'')
   function focusHeading(){window.requestAnimationFrame(()=>heading.current?.focus())}
-  function updateFilters(next:ReportFilters){setFilters(next);setDraft(next);setSelection(null);setTripId(null);setSlotView(old=>({...old,page:0}));setError('')}
+  function updateFilters(next:ReportFilters){setFilters(next);setDraft(next);setSelection(null);setTripId(null);setSlotView(old=>({...old,page:0}));setError('');onScopeChange(next)}
   function apply(event:FormEvent){
     event.preventDefault()
     if(!draft.from||!draft.to){setError('Chọn khoảng ngày.');return}
     if(draft.from>draft.to){setError('Ngày kết thúc phải từ ngày bắt đầu.');return}
-    if(draft.from<data.from||draft.to>data.to){setError('Chọn ngày trong '+semester.name+'.');return}
+    if(draft.from<semester.startDate||draft.to>semester.endDate){setError('Chọn ngày trong '+semester.name+'.');return}
     updateFilters({...draft})
   }
-  function quick(days:number|'semester'){updateFilters({...filters,from:days==='semester'?data.from:addDays(latest,1-days)<data.from?data.from:addDays(latest,1-days),to:days==='semester'?data.to:latest})}
+  function quick(days:number|'semester'){updateFilters({...filters,from:days==='semester'?semester.startDate:addDays(latest,1-days)<semester.startDate?semester.startDate:addDays(latest,1-days),to:days==='semester'?semester.endDate:latest})}
   function openGroup(row:ReportSelection){setSelection(row);setTripId(null);focusHeading()}
   function download(){
     const stop=!trip&&selection?.group==='stop'
@@ -72,8 +77,8 @@ function ReportDashboard({semester,data,onRefresh}:{semester:Semester;data:Repor
   return <div className="operational-reports">
     <div className="or-toolbar"><button type="button" className="secondary-button" onClick={onRefresh}>Tải lại</button><button type="button" className="secondary-button" onClick={download}>Xuất tổng hợp CSV</button></div>
     <form className="or-filters" onSubmit={apply}>
-      <label>Từ ngày<input type="date" required min={data.from} max={data.to} value={draft.from} onChange={event=>setDraft(old=>({...old,from:event.target.value}))}/></label>
-      <label>Đến ngày<input type="date" required min={data.from} max={data.to} value={draft.to} onChange={event=>setDraft(old=>({...old,to:event.target.value}))}/></label>
+      <label>Từ ngày<input type="date" required min={semester.startDate} max={semester.endDate} value={draft.from} onChange={event=>setDraft(old=>({...old,from:event.target.value}))}/></label>
+      <label>Đến ngày<input type="date" required min={semester.startDate} max={semester.endDate} value={draft.to} onChange={event=>setDraft(old=>({...old,to:event.target.value}))}/></label>
       <label className="or-route-filter">Tuyến<select value={draft.routeId} onChange={event=>setDraft(old=>({...old,routeId:event.target.value}))}><option value="">Tất cả tuyến</option>{data.routes.map(route=><option key={route.id} value={route.id}>{route.name}</option>)}</select></label>
       <button type="submit" className="primary-button">Áp dụng</button><button type="button" className="secondary-button" onClick={()=>quick(7)}>7 ngày</button><button type="button" className="secondary-button" onClick={()=>quick(28)}>4 tuần</button><button type="button" className="secondary-button" onClick={()=>quick(56)}>8 tuần</button><button type="button" className="secondary-button" onClick={()=>quick('semester')}>Cả học kỳ</button>
     </form>

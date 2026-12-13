@@ -16,7 +16,7 @@ export function isBooking(value: unknown): value is StudentBooking {
 }
 
 export async function getMyBookings(request: AuthenticatedGet, signal?: AbortSignal): Promise<StudentBooking[]> {
-  const data = await request<unknown>('/student/bookings/my', signal);
+  const data = await request<unknown>('/student/bookings/my?upcoming=true', signal);
   if (!Array.isArray(data) || !data.every(isBooking)) throw new Error('Danh sách đặt chỗ từ máy chủ không hợp lệ. Vui lòng thử lại.');
   return data;
 }

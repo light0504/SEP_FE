@@ -18,7 +18,7 @@ export function CrewQrScannerScreen({tripId,onBack,onUpdated}:{tripId:number;onB
  const reset=()=>{if(pending.current)return;code.current='';locked.current=false;setPreview(null);setResult(null);setError('');setCameraError('');setCameraKey(v=>v+1);};
  const scan=async(data:string)=>{
   if(locked.current||pending.current||!active)return;locked.current=true;setError('');
-  if(data.length>200||!/^FBUS:CHECKIN:1:[1-9][0-9]*:[a-f0-9-]{36}:[A-Za-z0-9_-]{43}$/.test(data)){setError('QR không hợp lệ. Hãy quét mã trong Fbus.');return;}
+  if(data.length>200||!(/^FBUS:CHECKIN:1:[1-9][0-9]*:[a-f0-9-]{36}:[A-Za-z0-9_-]{43}$/.test(data) || data.startsWith("FBUS:CHECKIN:2:"))){setError('QR không hợp lệ. Hãy quét mã trong Fbus.');return;}
   code.current=data;pending.current=true;setBusy(true);const started=performance.now();
   try{
    const next=await apiPost<QrPreview>('/staff/trips/'+tripId+'/check-in-qr/preview',{qrCode:data},abort.current.signal);

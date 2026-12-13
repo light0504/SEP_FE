@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
 import { CrewPassengerList } from '../components/CrewPassengerList';
@@ -28,7 +28,6 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
   const [section, setSection] = useState<CrewSection>(initialSection === 'scan' || initialSection === 'not-boarded' ? 'passengers' : initialSection);
   const returnSection = useRef<CrewSection>('trip');
   const { data: d, loading, busy, error, reload, write, replace } = useCrewData<CrewDetail>('/staff/trips/' + tripId);
-  const serverClockOffset = useMemo(() => d?.serverTime ? Date.parse(d.serverTime + '+07:00') - Date.now() : 0, [d]);
   const position = d?.operation.currentStopPosition ?? -1;
   const currentStop = d?.trip.stops.find(stop => stop.position === position);
   const nextStop = d?.trip.stops.find(stop => stop.position === position + 1);
@@ -112,7 +111,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
         {d && !loading ? section === 'passengers' ? <>
           {canScan ? <View style={s.row}><View style={{flex:1}}><ScheduleButton title="Quét QR" disabled={busy} onPress={() => setScanning(true)} /></View><View style={{flex:1}}><ScheduleButton title="Hiện QR" secondary disabled={busy} onPress={()=>setExtraScreen('qr')}/></View></View> : null}
           <CrewPassengerList key={passengerStop + '/' + passengerStatus} detail={d} readOnly={historyOnly} initialStop={passengerStop} initialStatus={passengerStatus}
-            busy={busy} serverClockOffset={serverClockOffset} onMark={(id, action) => { if (!historyOnly) void write('/staff/trips/' + tripId + '/passengers/' + id, { action }); }} />
+            busy={busy} onMark={(id, action) => { if (!historyOnly) void write('/staff/trips/' + tripId + '/passengers/' + id, { action }); }} />
         </> : <>
           <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Text style={[s.title, { color: p.text }]}>{d.trip.routeName}</Text>

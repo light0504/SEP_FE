@@ -82,7 +82,10 @@ async function requestApi<T>(path: string, accessToken: string, { method = 'GET'
   const timeout = setTimeout(abort, 60_000);
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const base=path.split('?')[0];
+    const compact=base==='/student/trips'||base==='/staff/schedule'||base==='/staff/trips'||base==='/lecturer/booking-plans'||/^\/staff\/trips\/\d+\/(passengers\/\d+|progress|walk-in|check-in-qr)$/.test(base);
+    const target=compact?path+(path.includes('?')?'&':'?')+'compact=true':path;
+    const response = await fetch(`${API_BASE_URL}${target}`, {
       method,
       headers: {
         Accept: 'application/json', Authorization: `Bearer ${accessToken}`,

@@ -17,7 +17,7 @@ export function BookingDriverScannerScreen({booking,onBack,onDone}:{booking:Stud
   function reset(){if(pending.current)return;locked.current=false;code.current='';setPreview(null);setResult(null);setError('');setCameraKey(value=>value+1);}
   async function scan(data:string){
     if(locked.current||pending.current||!active)return;locked.current=true;setError('');
-    if(data.length>200||!/^FBUS:BOARDING:1:[1-9][0-9]*:[0-9]{1,2}:[a-f0-9-]{36}:[A-Za-z0-9_-]{43}$/.test(data)){setError('Hãy quét QR trên máy tài xế.');return;}
+    if(data.length>200||!(/^FBUS:BOARDING:1:[1-9][0-9]*:[0-9]{1,2}:[a-f0-9-]{36}:[A-Za-z0-9_-]{43}$/.test(data) || data.startsWith("FBUS:BOARDING:2:"))){setError('Hãy quét QR trên máy tài xế.');return;}
     code.current=data;pending.current=true;setBusy(true);const started=performance.now();
     try{const next=await apiPost<DriverQrPreview>('/student/bookings/'+booking.bookingId+'/boarding-qr/preview',{qrCode:data},abort.current.signal);if(!mounted.current)return;
       deadline.current=qrDeadline(next.serverTime,next.expiresAt,started);if(!Number.isFinite(deadline.current))throw new Error('QR không hợp lệ.');
