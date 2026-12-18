@@ -5,7 +5,7 @@ function isStop(value: unknown): value is StudentStop {
   if (!value || typeof value !== 'object') return false;
   const stop = value as Partial<StudentStop>;
   return Number.isSafeInteger(stop.stopId) && typeof stop.stopCode === 'string'
-    && typeof stop.name === 'string' && stop.name.trim().length > 0 && typeof stop.address === 'string';
+    && typeof stop.name === 'string' && stop.name.trim().length > 0 && (stop.address === null || typeof stop.address === 'string');
 }
 
 export async function getStudentRoutes(request: AuthenticatedGet, signal?: AbortSignal): Promise<StudentRoute[]> {

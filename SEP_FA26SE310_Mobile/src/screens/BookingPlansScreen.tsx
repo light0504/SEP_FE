@@ -7,17 +7,17 @@ import { ScheduleButton, scheduleStyles as styles, useSchedulePalette } from '..
 import { useAppContext } from '../context/AppContext';
 import { useTodayDate } from '../hooks/useTodayDate';
 import { formatCalendarDate } from '../utils/calendarDate';
-import { planStatus, type BookingPlan } from '../types/scheduling';
+import { planStatus, type BookingPlan, type BookingPlanSummary } from '../types/scheduling';
 
 export function BookingPlansScreen({ onBack }: { onBack: () => void }) {
   const { apiGet, apiPut, role, authSession,semesterId } = useAppContext(); const palette = useSchedulePalette(); const today = useTodayDate();
-  const [plans, setPlans] = useState<BookingPlan[]>([]); const [selected, setSelected] = useState<BookingPlan | null>(null);
+  const [plans, setPlans] = useState<BookingPlanSummary[]>([]); const [selected, setSelected] = useState<BookingPlan | null>(null);
   const [creating, setCreating] = useState(false); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0); const busyRef = useRef(false); const detailAbort=useRef<AbortController|null>(null);
   useEffect(() => {
     if (role !== 'lecturer' || !authSession) { setLoading(false); return; }
     const controller = new AbortController(); setLoading(true); setError('');
-    apiGet<BookingPlan[]>('/lecturer/booking-plans', controller.signal).then(data => { if (!Array.isArray(data)) throw new Error('Dữ liệu lịch không hợp lệ.'); if (!controller.signal.aborted) setPlans(data); })
+    apiGet<BookingPlanSummary[]>('/lecturer/booking-plans', controller.signal).then(data => { if (!Array.isArray(data)) throw new Error('Dữ liệu lịch không hợp lệ.'); if (!controller.signal.aborted) setPlans(data); })
       .catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải lịch.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();

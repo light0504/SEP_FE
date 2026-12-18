@@ -1,3 +1,5 @@
+import { mergeCrewData } from '../services/crewMerge';
+export { mergeCrewData } from '../services/crewMerge';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAppContext } from '../context/AppContext';
@@ -28,13 +30,4 @@ export function useCrewData<T>(path: string) {
  };
  const replace=useCallback((value:T)=>{version.current++;setData(current=>mergeCrewData(current,value));setLoading(false);setError('');setActionError('');},[]);
  return {data,loading,error:actionError||error,busy,reload,write,replace};
-}
-
-
-export function mergeCrewData<T>(current:T|null, update:T):T {
- const patch=update as unknown as {patch?:boolean;trip?:object;passengers?:{bookingId:number}[]};
- if(!current||!patch.patch)return update;
- const old=current as unknown as {trip:object;passengers:{bookingId:number}[]};
- const passengers=patch.passengers?old.passengers.map(p=>patch.passengers!.find(v=>v.bookingId===p.bookingId)||p).concat(patch.passengers.filter(p=>!old.passengers.some(v=>v.bookingId===p.bookingId))):old.passengers;
- return {...current,...update,trip:{...old.trip,...patch.trip},passengers} as T;
 }

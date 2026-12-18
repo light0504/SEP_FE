@@ -5,10 +5,10 @@ import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../comp
 import { ListPagination, LIST_PAGE_SIZE } from '../components/ListPagination';
 import { SubPageHeader } from '../components/SubPageHeader';
 import { useCrewData } from '../hooks/useCrewData';
-import { reportCategories, reportPriorities, reportStatuses, type CrewReport } from '../types/crew';
+import { reportCategories, reportPriorities, reportStatuses, type CrewReport, type CrewReportSummary } from '../types/crew';
 import { formatBookingTimestamp } from '../utils/bookingPresentation';
 
-interface ReportsPage { items: CrewReport[]; page: number; totalElements: number; totalPages: number }
+interface ReportsPage { items: CrewReportSummary[]; page: number; totalElements: number; totalPages: number }
 
 export function DriverReportsScreen({ onBack }: { onBack: () => void }) {
   const p = useSchedulePalette();
@@ -31,7 +31,7 @@ export function DriverReportsScreen({ onBack }: { onBack: () => void }) {
   </View>;
 }
 
-function ReportCard({ item }: { item: CrewReport }) {
+function ReportCard({ item }: { item: CrewReportSummary }) {
   const p = useSchedulePalette();
   const [expanded, setExpanded] = useState(false);
   const {apiGet}=useAppContext();const [detail,setDetail]=useState<CrewReport|null>(null),[error,setError]=useState('');

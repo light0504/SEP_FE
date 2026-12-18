@@ -6,3 +6,5 @@ export interface PlanInput { routeId: number; boardingStopId: number; alightingS
 export interface PlanPreview { days: PlanDay[]; totalDates: number; availableCount: number }
 export interface BookingPlan { planId: number; routeId: number; routeName: string; boardingStop: string; alightingStop: string; slot: number; startDate: string; endDate: string; weekdays: number[]; status: 'ACTIVE' | 'CANCELLED'; wishlistMissingTrips?: boolean; days: PlanDay[] }
 export const planStatus: Record<PlanDayStatus, string> = { AVAILABLE: 'Có thể đặt', RESERVED: 'Đã đặt', CHECKED_IN: 'Đã lên xe', CANCELLED: 'Đã hủy', NO_TRIP: 'Chưa có chuyến', FULL: 'Hết ghế', ALREADY_BOOKED: 'Đã có đặt chỗ', PAST: 'Đã qua ngày', UNAVAILABLE: 'Không nhận đặt chỗ' };
+
+export type BookingPlanSummary = Omit<BookingPlan, 'days'>;

@@ -4,10 +4,10 @@ export interface AdminUser {
   email: string
   studentCode: string | null
   fullName: string
-  phone: string | null
-  preferredStopId: number | null
+  phone?: string | null
+  preferredStopId?: number | null
   status: string
-  emailVerified: boolean
+  emailVerified?: boolean
   locked: boolean
   bookingGroup?: string
   role: string

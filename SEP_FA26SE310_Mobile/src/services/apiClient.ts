@@ -1,3 +1,4 @@
+import { compactRequestPath } from './requestPath'
 import { localizeUserMessage } from '../utils/localizeUserMessage';
 import type { AuthSession } from './authService';
 import { Platform } from 'react-native';
@@ -82,9 +83,7 @@ async function requestApi<T>(path: string, accessToken: string, { method = 'GET'
   const timeout = setTimeout(abort, 60_000);
 
   try {
-    const base=path.split('?')[0];
-    const compact=base==='/student/trips'||base==='/staff/schedule'||base==='/staff/trips'||base==='/lecturer/booking-plans'||/^\/staff\/trips\/\d+\/(passengers\/\d+|progress)$/.test(base);
-    const target=compact?path+(path.includes('?')?'&':'?')+'compact=true':path;
+    const target=compactRequestPath(path, method);
     const response = await fetch(`${API_BASE_URL}${target}`, {
       method,
       headers: {

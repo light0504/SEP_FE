@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AdminGet, AdminWrite } from '../services/apiClient'
-import type { CrewReport } from '../types/crewReports'
+import type { CrewReport, CrewReportSummary } from '../types/crewReports'
 import CancellationDecisionPanel from './CancellationDecisionPanel'
 import Modal from './Modal'
 import '../styles/cancellationAlerts.css'
 
 export default function CancellationRequestAlerts({ request, write }: { request: AdminGet; write: AdminWrite }) {
-  const [rows, setRows] = useState<CrewReport[]>([])
+  const [rows, setRows] = useState<CrewReportSummary[]>([])
   const [expanded, setExpanded] = useState(true)
   const [selected, setSelected] = useState<CrewReport | null>(null)
   const [busy, setBusy] = useState(false)
@@ -23,7 +23,7 @@ export default function CancellationRequestAlerts({ request, write }: { request:
       if (stopped || pending) return
       pending = true
       try {
-        const items = await request<CrewReport[]>('/admin/reports/cancellation-requests?compact=true', controller.signal)
+        const items = await request<CrewReportSummary[]>('/admin/reports/cancellation-requests?compact=true', controller.signal)
         if (stopped) return
         if (items.some(item => !seen.current.has(item.reportId))) setExpanded(true)
         items.forEach(item => seen.current.add(item.reportId))

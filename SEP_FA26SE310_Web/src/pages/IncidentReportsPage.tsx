@@ -1,14 +1,14 @@
 import '../styles/crewReports.css'
 import { useEffect, useRef, useState } from 'react'
 import type { AdminGet, AdminWrite } from '../services/apiClient'
-import type { CrewReport } from '../types/crewReports'
+import type { CrewReport, CrewReportSummary } from '../types/crewReports'
 import { reportCategories, reportPriorities, reportStatuses, reportTimestamp } from '../utils/crewReports'
 import IncidentReportDetail from '../components/reports/IncidentReportDetail'
 
 const PAGE_SIZE = 10
 
 export default function IncidentReportsPage({ request, write }: { request: AdminGet; write: AdminWrite }) {
-  const [rows, setRows] = useState<CrewReport[]>([])
+  const [rows, setRows] = useState<CrewReportSummary[]>([])
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(0)
   const [hasNext, setHasNext] = useState(false)
@@ -27,7 +27,7 @@ export default function IncidentReportsPage({ request, write }: { request: Admin
     const controller = new AbortController()
     setLoading(true); setError(''); setRows([]); setHasNext(false)
     const path='/admin/reports?compact=true&page='+page+'&size='+PAGE_SIZE+(filter?'&status='+filter:'')
-    request<{items:CrewReport[];page:number;hasNext:boolean}>(path,controller.signal).then(result=>{
+    request<{items:CrewReportSummary[];page:number;hasNext:boolean}>(path,controller.signal).then(result=>{
       if(controller.signal.aborted)return
       if(!result.items.length&&page>0){setPage(v=>v-1);return}
       setRows(result.items);setHasNext(result.hasNext)

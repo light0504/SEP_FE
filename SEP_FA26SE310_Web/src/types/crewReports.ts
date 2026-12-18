@@ -7,3 +7,6 @@ export interface CrewReport {
   cancellationRequested: boolean; cancellationDecision: 'PENDING' | 'APPROVED' | 'DECLINED' | null;
   departureAt: string; tripStatus: ApiTrip['status']; executionStatus: ApiTrip['executionStatus'];
 }
+
+export type CrewReportSummary = Omit<CrewReport, 'location' | 'resolution' | 'resolvedBy'>;
+export type CrewReportReceipt = Pick<CrewReport, 'reportId' | 'status' | 'cancellationRequested' | 'cancellationDecision'>;

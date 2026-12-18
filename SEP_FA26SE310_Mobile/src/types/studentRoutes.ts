@@ -2,7 +2,7 @@ export interface StudentStop {
   stopId: number;
   stopCode: string;
   name: string;
-  address: string;
+  address: string | null;
 }
 
 export interface StudentRoute {

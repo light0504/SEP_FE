@@ -1,11 +1,12 @@
 import type { AvailableSeat, TripInfo } from './transport';
 export interface CrewOperation { status: 'READY' | 'IN_PROGRESS' | 'COMPLETED'; currentStopPosition: number; startedAt: string | null; completedAt: string | null; inTransit?: boolean }
-export interface CrewTrip { trip: TripInfo & { booked: number }; operation: CrewOperation; canDrive: boolean; canManagePassengers: boolean }
+export interface CrewTrip { trip: Omit<TripInfo, 'availableSeats'> & { availableSeats?: number; booked?: number }; operation: CrewOperation; canDrive: boolean; canManagePassengers: boolean }
 export function isCrewAtStop({ trip, operation }: CrewTrip): boolean {
   return trip.status === 'SCHEDULED' && operation.status === 'IN_PROGRESS' && !operation.inTransit;
 }
 export interface CrewPassenger { bookingId: number; bookingCode: string; fullName: string; email: string | null; studentCode: string | null; seatCode: string; boardingTripStopId: number; boardingStop: string; boardingPosition: number; alightingTripStopId: number; alightingStop: string; alightingPosition: number; status: string; checkedInAt: string | null; alightedAt: string | null }
 export interface CrewDetail extends CrewTrip {
+  trip: TripInfo & { booked: number };
   passengers: CrewPassenger[];
   seats: AvailableSeat[];
   serverTime: string;
@@ -26,3 +27,6 @@ export const reportCategories = [{ value:'VEHICLE', label:'Sự cố phương ti
 export const reportPriorities = [{ value:'LOW', label:'Thấp' },{ value:'NORMAL', label:'Bình thường' },{ value:'URGENT', label:'Khẩn cấp' }];
 export const reportStatuses: Record<string,string> = { OPEN:'Mới gửi', IN_REVIEW:'Đang xử lý', RESOLVED:'Đã xử lý' };
 
+
+export type CrewReportSummary = Omit<CrewReport, 'location' | 'resolution' | 'resolvedBy'>;
+export type CrewReportReceipt = Pick<CrewReport, 'reportId' | 'status' | 'cancellationRequested' | 'cancellationDecision'>;

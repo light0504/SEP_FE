@@ -81,7 +81,7 @@ export function TripSearchScreen({ onBack }: Props) {
     : picker === 'origin' ? 'Chọn điểm xuất phát'
     : picker === 'destination' ? 'Chọn điểm đến'
       : 'Chọn slot';
-  const stopOptions = stops.map((stop) => ({ value: String(stop.stopId), label: stop.name, description: stop.address }));
+  const stopOptions = stops.map((stop) => ({ value: String(stop.stopId), label: stop.name, description: stop.address ?? undefined }));
   const pickerOptions: PickerOption[] = picker === 'route' ? routes.map((route) => ({ value: String(route.routeId), label: route.name, description: route.routeCode }))
     : picker === 'origin' ? stopOptions.slice(0, -1)
     : picker === 'destination' ? stopOptions.filter((stop, index) => stop.value !== origin && index > stops.findIndex(point => String(point.stopId) === origin))

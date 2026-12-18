@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ScheduleButton, ScheduleSelect, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
 import { useAppContext } from '../context/AppContext';
-import { reportCategories, reportPriorities, type CrewReport, type CrewTrip } from '../types/crew';
+import { reportCategories, reportPriorities, type CrewReportReceipt, type CrewTrip } from '../types/crew';
 
 export function CrewReportsScreen({ trip, executionStatus, onBusy }: { trip: CrewTrip['trip']; executionStatus: string; onBusy: (value: boolean) => void }) {
   const p = useSchedulePalette();
@@ -28,7 +28,7 @@ export function CrewReportsScreen({ trip, executionStatus, onBusy }: { trip: Cre
     const signature = JSON.stringify(body);
     if (key.current?.signature !== signature) key.current = { signature, value: 'report-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) };
     try {
-      await apiPost<CrewReport>('/staff/trips/' + trip.tripId + '/reports?compact=true', { ...body, idempotencyKey: key.current.value });
+      await apiPost<CrewReportReceipt>('/staff/trips/' + trip.tripId + '/reports?compact=true', { ...body, idempotencyKey: key.current.value });
       setDescription(''); setLocation(''); setCancellationRequested(false); key.current = null; setNotice('Đã gửi báo cáo');
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : 'Không thể gửi báo cáo.'); }
     finally { pending.current = false; setBusy(false); }
