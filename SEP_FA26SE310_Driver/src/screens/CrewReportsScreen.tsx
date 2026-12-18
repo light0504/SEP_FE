@@ -28,7 +28,7 @@ export function CrewReportsScreen({ trip, executionStatus, onBusy }: { trip: Cre
     const signature = JSON.stringify(body);
     if (key.current?.signature !== signature) key.current = { signature, value: 'report-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) };
     try {
-      await apiPost<CrewReport>('/staff/trips/' + trip.tripId + '/reports', { ...body, idempotencyKey: key.current.value });
+      await apiPost<CrewReport>('/staff/trips/' + trip.tripId + '/reports?compact=true', { ...body, idempotencyKey: key.current.value });
       setDescription(''); setLocation(''); setCancellationRequested(false); key.current = null; setNotice('Đã gửi báo cáo');
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : 'Không thể gửi báo cáo.'); }
     finally { pending.current = false; setBusy(false); }

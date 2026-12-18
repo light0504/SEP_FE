@@ -69,7 +69,7 @@ export default function AccountExcelImport({ write, download, onImported }: {
     submitting.current = true; setBusy(true); setError('')
     try {
       const form = new FormData(); form.append('file', file)
-      const value = await write<unknown>('POST', '/admin/users/accounts/import/preview', form)
+      const value = await write<unknown>('POST', '/admin/users/accounts/import/preview?compact=true', form)
       if (!isPreview(value)) throw new Error('Không thể tải bản xem trước. Vui lòng thử lại.')
       setPreview(value); setPage(0); setTab(value.changes.length ? 'changes' : 'additions')
     } catch (reason) {

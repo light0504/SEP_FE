@@ -18,19 +18,23 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (!authSession) { setRows([]); setLoading(false); return; }
     const controller = new AbortController();
-    let pending = false;
+    let pending = false; let knownVersion='';
     setLoading(true); setRows([]); setError('');
     async function load() {
       if (pending || controller.signal.aborted) return;
       pending = true;
       try {
-        const items = await apiGet<PassengerNotice[]>('/student/notifications', controller.signal);
+        const snapshot=await apiGet<{version:string;items?:PassengerNotice[]}>('/student/notifications?compact=true'+(knownVersion?'&knownVersion='+encodeURIComponent(knownVersion):''),controller.signal);
+        if(controller.signal.aborted)return;knownVersion=snapshot.version;
+        if(!snapshot.items){setError('');return;}
+        const items=snapshot.items;
         if (!controller.signal.aborted) {
           setRows(items); setError('');
           const unread = items.filter(item => !item.readAt);
           if (unread.length) await markNotificationsRead(unread.map(item => ({ notificationId: item.notificationId, createdAt: item.createdAt })), controller.signal);
         }
       } catch (reason) {
+        knownVersion='';
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải thông báo.');
       } finally { pending = false; if (!controller.signal.aborted) setLoading(false); }
     }

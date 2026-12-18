@@ -4,7 +4,7 @@ import Modal from '../components/Modal'
 import '../styles/operations.css'
 
 interface Permission { id: number; code: string; name: string }
-interface Role { id: number; name: string; permissions: Permission[] }
+interface Role { id: number; name: string; permissions: {id:number}[] }
 
 export default function RolesPage({ request, write }: { request: AdminGet; write: AdminWrite }) {
   const [roles, setRoles] = useState<Role[]>([])
@@ -23,7 +23,7 @@ export default function RolesPage({ request, write }: { request: AdminGet; write
     setLoading(true); setError('')
     try {
       const [roleResult, permissionResult] = await Promise.all([
-        request<Role[]>('/admin/roles'),
+        request<Role[]>('/admin/roles?compact=true'),
         request<Permission[]>('/admin/permissions'),
       ])
       setRoles(roleResult)

@@ -13,6 +13,8 @@ export default function CancellationRequestAlerts({ request, write }: { request:
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const seen = useRef(new Set<number>())
+  const detailAbort=useRef<AbortController|null>(null)
+  useEffect(()=>()=>detailAbort.current?.abort(),[request])
 
   useEffect(() => {
     let stopped = false, pending = false
@@ -21,7 +23,7 @@ export default function CancellationRequestAlerts({ request, write }: { request:
       if (stopped || pending) return
       pending = true
       try {
-        const items = await request<CrewReport[]>('/admin/reports/cancellation-requests', controller.signal)
+        const items = await request<CrewReport[]>('/admin/reports/cancellation-requests?compact=true', controller.signal)
         if (stopped) return
         if (items.some(item => !seen.current.has(item.reportId))) setExpanded(true)
         items.forEach(item => seen.current.add(item.reportId))
@@ -36,13 +38,17 @@ export default function CancellationRequestAlerts({ request, write }: { request:
     return () => { stopped = true; controller.abort(); window.removeEventListener('focus', focus); window.removeEventListener('fbus:cancellation-reviewed', focus) }
   }, [request, version])
 
+  async function openReport(id:number){
+    detailAbort.current?.abort();const controller=new AbortController();detailAbort.current=controller;setBusy(true);setError('')
+    try{const report=await request<CrewReport>('/admin/reports/'+id,controller.signal);if(!controller.signal.aborted)setSelected(report)}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Không thể tải báo cáo.')}finally{if(!controller.signal.aborted)setBusy(false)}
+  }
   return <>
     {(rows.length > 0 || error) && <aside className="cancellation-alert" role="alert" aria-live="assertive">
       {error ? <><p>{error}</p><button className="secondary-button" onClick={() => setVersion(value => value + 1)}>Thử lại</button></>
         : expanded ? <>
           <div className="cancellation-alert-heading"><strong>{rows.length} yêu cầu hủy chuyến</strong><button type="button" aria-label="Thu gọn thông báo" onClick={() => setExpanded(false)}>×</button></div>
           <p>{rows[0].routeName} · {rows[0].vehicle}</p>
-          <button type="button" className="primary-button" onClick={() => setSelected(rows[0])}>Xử lý</button>
+          <button type="button" className="primary-button" disabled={busy} onClick={() => void openReport(rows[0].reportId)}>Xử lý</button>
         </> : <button type="button" className="secondary-button" onClick={() => setExpanded(true)}>{rows.length} yêu cầu hủy chuyến</button>}
     </aside>}
     {selected && <Modal title="Yêu cầu hủy chuyến" busy={busy} onClose={() => setSelected(null)}>

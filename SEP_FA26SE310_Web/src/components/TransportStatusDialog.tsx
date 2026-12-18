@@ -24,7 +24,7 @@ export default function TransportStatusDialog({target,request,write,onClose,onSa
   async function submit(event:FormEvent){
     event.preventDefault();if(busy||!active&&(!impact||impact.runningTrips>0||!confirmed))return
     setBusy(true);onBusy(true);setError('')
-    try{await write('PUT','/admin/'+target.kind+'/'+target.id+'/status',{status:target.status,effectiveFrom:active?null:from,expectedTripIds:active?undefined:impact?.affectedTrips.map(trip=>trip.tripId)});onSaved()}
+    try{await write('PUT','/admin/'+target.kind+'/'+target.id+'/status?compact=true',{status:target.status,effectiveFrom:active?null:from,expectedTripIds:active?undefined:impact?.affectedTrips.map(trip=>trip.tripId)});onSaved()}
     catch(reason){setError(reason instanceof Error?reason.message:'Không thể cập nhật.');if(reason instanceof ApiError&&reason.status===409){setConfirmed(false);setAttempt(value=>value+1)}}
     finally{setBusy(false);onBusy(false)}
   }

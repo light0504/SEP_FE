@@ -1,5 +1,5 @@
 import '../styles/crewReports.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AdminGet, AdminWrite } from '../services/apiClient'
 import type { CrewReport } from '../types/crewReports'
 import { reportCategories, reportPriorities, reportStatuses, reportTimestamp } from '../utils/crewReports'
@@ -15,20 +15,23 @@ export default function IncidentReportsPage({ request, write }: { request: Admin
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const detailAbort=useRef<AbortController|null>(null)
+  useEffect(()=>()=>detailAbort.current?.abort(),[request])
+  async function openReport(id:number){
+    detailAbort.current?.abort();const controller=new AbortController();detailAbort.current=controller;setLoading(true);setError('')
+    try{const report=await request<CrewReport>('/admin/reports/'+id,controller.signal);if(!controller.signal.aborted)setSelected(report)}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Không thể tải báo cáo.')}finally{if(!controller.signal.aborted)setLoading(false)}
+  }
   const [selected, setSelected] = useState<CrewReport | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError(''); setRows([]); setHasNext(false)
-    const path = (index: number) => '/admin/reports?page=' + index + '&size=' + PAGE_SIZE + (filter ? '&status=' + filter : '')
-    Promise.all([
-      request<CrewReport[]>(path(page), controller.signal),
-      request<CrewReport[]>(path(page + 1), controller.signal).catch(() => null),
-    ]).then(([items, next]) => {
-        if (controller.signal.aborted) return
-        if (!items.length && page > 0) { setPage(value => Math.max(0, value - 1)); return }
-        setRows(items); setHasNext(next ? next.length > 0 : items.length === PAGE_SIZE)
-      })
+    const path='/admin/reports?compact=true&page='+page+'&size='+PAGE_SIZE+(filter?'&status='+filter:'')
+    request<{items:CrewReport[];page:number;hasNext:boolean}>(path,controller.signal).then(result=>{
+      if(controller.signal.aborted)return
+      if(!result.items.length&&page>0){setPage(v=>v-1);return}
+      setRows(result.items);setHasNext(result.hasNext)
+    })
       .catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Không thể tải báo cáo.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
@@ -69,7 +72,7 @@ export default function IncidentReportsPage({ request, write }: { request: Admin
             </td>
             <td className={item.priority === 'URGENT' ? 'operation-error' : ''}>{reportPriorities[item.priority] || item.priority}</td>
             <td><span className={'report-status report-status-' + item.status.toLowerCase()}>{reportStatuses[item.status] || item.status}</span></td>
-            <td><button type="button" className="secondary-button" aria-label={'Xem báo cáo ' + item.reportId} onClick={() => setSelected(item)}>Xem báo cáo</button></td>
+            <td><button type="button" className="secondary-button" aria-label={'Xem báo cáo ' + item.reportId} onClick={() => void openReport(item.reportId)}>Xem báo cáo</button></td>
           </tr>)}</tbody>
         </table></div>}
     </section>
