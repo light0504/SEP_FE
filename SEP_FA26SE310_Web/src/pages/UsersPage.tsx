@@ -31,6 +31,9 @@ export default function UsersPage({ request, write, download }: { request: Admin
   const [forceLoggingOut, setForceLoggingOut] = useState(false)
   const [forceLogoutError, setForceLogoutError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [unlockUser,setUnlockUser]=useState<AdminUser|null>(null)
+  const [unlockBusy,setUnlockBusy]=useState(false)
+  const [unlockError,setUnlockError]=useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -114,6 +117,13 @@ export default function UsersPage({ request, write, download }: { request: Admin
     }
   }
 
+  async function unlockBooking(){
+    if(!unlockUser||unlockBusy)return;setUnlockBusy(true);setUnlockError('')
+    try{await write('PUT','/admin/users/'+unlockUser.userId+'/booking-restriction/unlock',{});setUnlockUser(null);setAttempt(v=>v+1)}
+    catch(e){setUnlockError(e instanceof Error?e.message:'Không thể mở đặt chỗ.')}
+    finally{setUnlockBusy(false)}
+  }
+
   return <section className="panel table-panel users-panel" aria-busy={loading}>
     <div className="panel-heading table-heading users-heading">
       <h2>Danh sách người dùng</h2>
@@ -138,9 +148,9 @@ export default function UsersPage({ request, write, download }: { request: Admin
           <td>{user.email}</td>
           <td>{user.studentCode || '—'}</td>
           <td>{user.role}</td>
-          <td><span className={`status ${!user.locked && user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.locked ? 'Đã khóa' : user.status === 'ACTIVE' ? 'Hoạt động' : user.status === 'DISABLED' ? 'Vô hiệu hóa' : user.status}</span></td>
+          <td><span className={`status ${!user.locked && user.status === 'ACTIVE' ? 'status-live' : 'status-paused'}`}><i />{user.locked ? 'Đã khóa' : user.status === 'ACTIVE' ? 'Hoạt động' : user.status === 'DISABLED' ? 'Vô hiệu hóa' : user.status}</span>{(user.bookingNoShowCount??0)>0&&<small>{user.bookingNoShowCount} lần vắng mặt</small>}{user.bookingBlocked&&<small className="operation-error">{'Khóa đặt chỗ đến '+new Date(user.bookingBlockedUntil!+'+07:00').toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</small>}</td>
           <td>{priorityLevels[(user.bookingGroup || 'REGULAR') as PriorityGroup] ?? '—'}</td>
-          <td><div className="user-row-actions"><button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button><button className="secondary-button force-logout-button" onClick={() => { setForceLogoutError(''); setForceLogoutUser(user) }}>Buộc đăng xuất</button></div></td>
+          <td><div className="user-row-actions">{(user.bookingNoShowCount??0)>0&&<button className="secondary-button" onClick={()=>{setUnlockError('');setUnlockUser(user)}}>Mở đặt chỗ</button>}<button className="secondary-button" onClick={() => openRoleEditor(user)}>Sửa vai trò</button><button className="secondary-button force-logout-button" onClick={() => { setForceLogoutError(''); setForceLogoutUser(user) }}>Buộc đăng xuất</button></div></td>
         </tr>) : <tr><td className="empty-state" colSpan={7}>Chưa có người dùng nào.</td></tr>}</tbody>
       </table></div>
       <div className="users-pagination">
@@ -167,6 +177,11 @@ export default function UsersPage({ request, write, download }: { request: Admin
         <button type="button" className="primary-button" disabled={savingRole || !selectedRole || selectedRole === editingUser.role} onClick={() => void updateRole()}>{savingRole ? 'Đang lưu…' : 'Lưu vai trò'}</button>
       </div>
     </Modal> : null}
+    {unlockUser&&<Modal title="Mở lại quyền đặt chỗ?" busy={unlockBusy} onClose={()=>setUnlockUser(null)}>
+      <p>{unlockUser.fullName||unlockUser.username}</p><p>Đặt lại số lần vi phạm về 0 và mở quyền đặt chỗ.</p>
+      {unlockError&&<p className="operation-error" role="alert">{unlockError}</p>}
+      <div className="modal-actions"><button className="secondary-button" disabled={unlockBusy} onClick={()=>setUnlockUser(null)}>Hủy</button><button className="primary-button" disabled={unlockBusy} onClick={()=>void unlockBooking()}>Xác nhận</button></div>
+    </Modal>}
     {forceLogoutUser ? <Modal title={`Buộc đăng xuất ${forceLogoutUser.fullName || forceLogoutUser.username}`} busy={forceLoggingOut} onClose={() => setForceLogoutUser(null)}>
       <p>Tài khoản sẽ bị đăng xuất khỏi tất cả thiết bị. Access token và refresh token hiện tại sẽ không còn hiệu lực.</p>
       {forceLogoutError ? <p role="alert" className="operation-error">{forceLogoutError}</p> : null}

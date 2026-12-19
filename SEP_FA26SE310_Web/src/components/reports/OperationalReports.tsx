@@ -1,3 +1,4 @@
+import FeedbackReport from './FeedbackReport'
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
 import {useSemester,type Semester} from '../../context/SemesterContext'
 import type {ReportDataset,ReportFilters,ReportGroup,ReportSelection} from '../../types/reporting'
@@ -35,8 +36,8 @@ function ScopedReports({semester,request}:{semester:Semester;request:import('../
   </div>
 }
 
-type Workspace='overview'|'slot'|'frequency'|'resource'
-const workspaces:{id:Workspace;label:string}[]=[{id:'overview',label:'Tổng quan'},{id:'slot',label:'Theo slot'},{id:'frequency',label:'Theo tuần / thứ'},{id:'resource',label:'Theo tuyến / nhân sự / xe'}]
+type Workspace='overview'|'slot'|'frequency'|'resource'|'feedback'
+const workspaces:{id:Workspace;label:string}[]=[{id:'overview',label:'Tổng quan'},{id:'slot',label:'Theo slot'},{id:'frequency',label:'Theo tuần / thứ'},{id:'resource',label:'Theo tuyến / nhân sự / xe'},{id:'feedback',label:'Đánh giá'}]
 
 function ReportDashboard({semester,data,onRefresh,onScopeChange}:{semester:Semester;data:ReportDataset;onRefresh:()=>void;onScopeChange:(filters:ReportFilters)=>void}){
   const today=todayVN()
@@ -90,6 +91,7 @@ function ReportDashboard({semester,data,onRefresh,onScopeChange}:{semester:Semes
       {workspace==='overview'&&<><ReportMetrics summary={summary}/><div className="or-trip-state"><span>{summary.bookings} lượt đặt chỗ</span><span>{summary.noShows} vắng mặt</span><span>{summary.walkIns} khách vãng lai</span></div><div className="or-trip-state"><span>{summary.scheduled} chuyến chưa chạy</span><span>{summary.inProgress} đang chạy</span><span>{summary.paused} tạm dừng</span><span>{summary.cancelled} chuyến hủy</span></div>{!trips.length?<section className="or-section or-empty">Chưa có dữ liệu trong khoảng ngày đã chọn.</section>:<ReportTrend trips={trips} filters={filters}/>}</>}
       {workspace==='slot'&&<ReportSlotSummary trips={trips} data={data} filters={filters} onSelect={openGroup} view={slotView} onViewChange={setSlotView}/>}
       {workspace==='frequency'&&<ReportFrequency key={stateKey} trips={trips} data={data} filters={filters}/>}
+      {workspace==='feedback'&&<FeedbackReport key={[filters.from,filters.to,filters.routeId].join('/')} filters={filters}/>}
       {workspace==='resource'&&<ReportGroupSummary rows={rows} group={group} onGroup={setGroup} onSelect={openGroup} data={data} filters={filters}/>}
     </>}
   </div>

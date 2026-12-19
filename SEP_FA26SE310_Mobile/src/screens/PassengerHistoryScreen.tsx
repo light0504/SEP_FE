@@ -1,3 +1,4 @@
+import {BookingFeedbackScreen} from './BookingFeedbackScreen';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SubPageHeader } from '../components/SubPageHeader';
@@ -28,6 +29,7 @@ export function PassengerHistoryScreen({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
+  const [reviewBooking,setReviewBooking]=useState<StudentBooking|null>(null);
 
   useEffect(() => {
     setData(null);
@@ -52,6 +54,7 @@ export function PassengerHistoryScreen({ onBack }: { onBack: () => void }) {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  if(reviewBooking)return <BookingFeedbackScreen booking={reviewBooking} onBack={()=>setReviewBooking(null)}/>;
   return <View style={[styles.screen, { backgroundColor: palette.background }]}>
     <SubPageHeader title="Lịch sử" onBack={onBack} />
     <ScrollView ref={scrollRef} contentContainerStyle={styles.content}
@@ -68,7 +71,7 @@ export function PassengerHistoryScreen({ onBack }: { onBack: () => void }) {
             {data.summary.ON_BOARD > 0 && <Text style={[styles.meta, { color: palette.muted }]}>{data.summary.ON_BOARD} đang trên xe</Text>}
           </View>
           {!data.items.length ? <Text style={[styles.meta, { color: palette.muted }]}>Chưa có lịch sử trong học kỳ này.</Text>
-            : data.items.map(item => <BookingCard key={item.booking.bookingId} booking={{ ...item.booking, usageStatus: item.usageStatus }} />)}
+            : data.items.map(item => <BookingCard key={item.booking.bookingId} booking={{ ...item.booking, usageStatus: item.usageStatus }} onFeedback={item.booking.alightedAt?()=>setReviewBooking(item.booking):undefined} />)}
           <ListPagination page={data.page} totalElements={data.totalElements} totalPages={data.totalPages}
             onPageChange={changePage} />
         </> : null}

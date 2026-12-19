@@ -8,7 +8,7 @@ import { createStudentBooking, getTripSeats } from '../services/studentTripServi
 import type { AvailableSeat, BookingAccess, CreateBooking, StudentTrip, TripStop } from '../types/studentTrips';
 import { colors } from '../theme/colors';
 import { darkPalette } from '../theme/darkPalette';
-import { formatBookingTimestamp } from '../utils/bookingPresentation';
+import { formatBookingTimestamp, parseServiceTime } from '../utils/bookingPresentation';
 
 interface Props { trip: StudentTrip; boarding: TripStop; alighting: TripStop; onBack: () => void; onBooked: () => void }
 
@@ -38,7 +38,14 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
   }, [apiGet, trip.tripId, boarding.tripStopId, alighting.tripStopId, attempt]);
 
   useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state==='active'&&!savingRef.current)setAttempt(value=>value+1);});return()=>sub.remove();},[]);
-  useEffect(()=>{if(!access||access.allowed||!access.opensAt)return;const wait=Date.parse(access.opensAt+'+07:00')-Date.parse(access.serverTime+'+07:00');if(!Number.isFinite(wait))return;const timer=setTimeout(()=>setAttempt(v=>v+1),Math.min(86400000,Math.max(1000,wait+300)));return()=>clearTimeout(timer);},[access]);
+  useEffect(()=>{if(!access||access.closed||access.allowed||!access.opensAt)return;const wait=parseServiceTime(access.opensAt)-parseServiceTime(access.serverTime);if(!Number.isFinite(wait))return;const timer=setTimeout(()=>setAttempt(v=>v+1),Math.min(86400000,Math.max(1000,wait+300)));return()=>clearTimeout(timer);},[access]);
+  useEffect(()=>{
+    if(!access?.allowed||!access.closesAt)return;
+    const remaining=parseServiceTime(access.closesAt)-parseServiceTime(access.serverTime);
+    if(!Number.isFinite(remaining))return;
+    const timer=setTimeout(()=>setAttempt(v=>v+1),Math.min(2147483647,Math.max(0,remaining+50)));
+    return()=>clearTimeout(timer);
+  },[access]);
   const boardingIndex = trip.stops.findIndex(stop => stop.tripStopId === boarding.tripStopId);
   const canBook=access?.allowed===true;
   const selectedSeat = seats.find(seat => seat.seatId === seatId && seat.status === 'AVAILABLE');
@@ -73,7 +80,8 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
       <Text style={[styles.meta, { color: palette.muted }]}>{trip.vehicle} · {trip.driver}</Text>
       {boardingIndex > 0 && boarding.actualArrivalAt ? <Text style={[styles.meta,{color:palette.muted}]}>Thời gian đến bến: {formatBookingTimestamp(boarding.actualArrivalAt)}</Text> : null}
       {boardingIndex >= 0 && boardingIndex < trip.stops.length - 1 && boarding.actualDepartureAt ? <Text style={[styles.meta,{color:palette.muted}]}>Thời gian rời bến: {formatBookingTimestamp(boarding.actualDepartureAt)}</Text> : null}
-      {access&&!access.allowed&&access.opensAt?<Text style={[styles.meta,{color:palette.text}]}>Mở đặt: {formatBookingTimestamp(access.opensAt)}</Text>:null}
+      {access?.reason?<Text style={styles.error}>{access.reason}</Text>:null}
+    {access&&!access.closed&&!access.allowed&&access.opensAt?<Text style={[styles.meta,{color:palette.text}]}>Mở đặt: {formatBookingTimestamp(access.opensAt)}</Text>:null}
       {loading ? <ActivityIndicator style={styles.loading} color={colors.green} /> : <>
         <View style={styles.legend}><Text style={{ color: palette.muted }}>□ Trống</Text><Text style={{ color: colors.green }}>■ Đang chọn</Text><Text style={{ color: palette.muted }}>▧ Đã đặt</Text></View>
         {seats.length ? <BusSeatMap seats={seats} selectedId={seatId} disabled={saving||!canBook} palette={palette}
@@ -85,7 +93,7 @@ export function SeatBookingScreen({ trip, boarding, alighting, onBack, onBooked 
     </ScrollView>
     <View style={[styles.footer, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <TouchableOpacity accessibilityRole="button" disabled={!selectedSeat || saving || loading || !canBook} onPress={() => { void book(); }} style={[styles.confirm, (!selectedSeat || saving || loading || !canBook) && styles.disabled]}>
-        <Text style={styles.confirmText}>{saving ? 'Đang đặt…' : access&&!access.allowed?'Chưa mở đặt':selectedSeat ? `Đặt ghế ${selectedSeat.seatCode}` : 'Chọn ghế'}</Text>
+        <Text style={styles.confirmText}>{saving ? 'Đang đặt…' : access&&!access.allowed?(access.closed?'Đã đóng đặt':access.reason?'Đặt chỗ bị khóa':'Chưa mở đặt'):selectedSeat ? `Đặt ghế ${selectedSeat.seatCode}` : 'Chọn ghế'}</Text>
       </TouchableOpacity>
     </View>
   </View>;

@@ -6,14 +6,14 @@ import { darkPalette } from '../theme/darkPalette';
 import type { StudentBooking } from '../types/studentBookings';
 import { bookingStatusLabel, formatBookingTimestamp } from '../utils/bookingPresentation';
 
-export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { booking: StudentBooking; onCancel?: () => void; onOpenQr?: () => void; busy?: boolean }) {
+export function BookingCard({ booking, onCancel, onOpenQr, onFeedback, busy = false }: { booking: StudentBooking; onCancel?: () => void; onOpenQr?: () => void; onFeedback?:()=>void; busy?: boolean }) {
   const { isDarkMode } = useAppContext();
   const [expanded, setExpanded] = useState(false);
   const palette = isDarkMode ? darkPalette : null;
   const cancelled = booking.status === 'CANCELLED';
   const status = booking.usageStatus === 'TRAVELLED' ? 'Đã đi'
     : booking.usageStatus === 'UNUSED' ? 'Không sử dụng'
-    : booking.cancellationReason === 'TRIP_CANCELLED' ? 'Chuyến đã hủy'
+    : ['TRIP_CANCELLED','TRIP_EXPIRED'].includes(booking.cancellationReason??'') ? 'Chuyến đã hủy'
     : booking.cancellationReason === 'NO_SHOW' ? 'Vắng mặt'
     : booking.alightedAt ? 'Đã xuống xe' : bookingStatusLabel(booking.status);
 
@@ -35,7 +35,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { boo
     </TouchableOpacity>
     {expanded ? <View style={[styles.details, palette && { borderTopColor: palette.border }]}>
       {booking.semesterName ? <Detail label="Học kỳ" value={booking.semesterName} isDarkMode={isDarkMode} /> : null}
-      {booking.cancellationReason === 'TRIP_CANCELLED' && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
+      {['TRIP_CANCELLED','TRIP_EXPIRED'].includes(booking.cancellationReason??'') && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />
       {booking.checkedInAt ? <Detail label="Lúc xác nhận lên xe" value={formatBookingTimestamp(booking.checkedInAt)} isDarkMode={isDarkMode} /> : null}
       {booking.alightedAt ? <Detail label="Xuống xe lúc" value={formatBookingTimestamp(booking.alightedAt)} isDarkMode={isDarkMode} /> : null}
@@ -44,6 +44,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, busy = false }: { boo
         <Text style={styles.cancelText}>{busy ? 'Đang xử lý…' : 'Hủy đặt chỗ'}</Text>
       </TouchableOpacity> : null}
     </View> : null}
+    {onFeedback&&expanded?<TouchableOpacity accessibilityRole="button" onPress={onFeedback} style={styles.action}><Text style={styles.toggleText}>Đánh giá chuyến xe</Text></TouchableOpacity>:null}
     {onOpenQr && booking.status === 'RESERVED' ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onOpenQr} style={styles.action}>
       <Text style={styles.toggleText}>Mở QR lên xe</Text>
     </TouchableOpacity> : null}

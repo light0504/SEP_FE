@@ -9,6 +9,10 @@ export interface AdminUser {
   status: string
   emailVerified?: boolean
   locked: boolean
+  bookingPenaltyLevel?: number
+  bookingBlocked?: boolean
+  bookingBlockedUntil?: string | null
+  bookingNoShowCount?: number
   bookingGroup?: string
   role: string
 }

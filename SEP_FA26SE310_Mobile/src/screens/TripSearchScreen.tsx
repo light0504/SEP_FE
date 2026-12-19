@@ -13,7 +13,7 @@ import { searchStudentTrips } from '../services/studentTripService';
 import type { StudentTrip } from '../types/studentTrips';
 import { SeatBookingScreen } from './SeatBookingScreen';
 import { SlotWishlistActions } from '../components/SlotWishlistActions';
-import { formatBookingTimestamp } from '../utils/bookingPresentation';
+import { formatBookingTimestamp, parseServiceTime } from '../utils/bookingPresentation';
 import {useAcademicSlots} from '../hooks/useAcademicSlots';
 
 type PickerType = 'route' | 'origin' | 'destination' | 'date' | 'slot';
@@ -142,7 +142,7 @@ export function TripSearchScreen({ onBack }: Props) {
 
   useEffect(()=>{
     if(!hasSearched||searchLoading||bookingTrip||!selectedRoute||!originStop||!destinationStop)return;
-    const waits=liveTrips.filter(trip=>trip.bookingAccess?.allowed===false&&trip.bookingAccess.opensAt).map(trip=>Date.parse(trip.bookingAccess!.opensAt!+'+07:00')-Date.parse(trip.bookingAccess!.serverTime+'+07:00')).filter(Number.isFinite);
+    const waits=liveTrips.filter(trip=>trip.bookingAccess?.allowed===false&&!trip.bookingAccess.closed&&!trip.bookingAccess.reason&&trip.bookingAccess.opensAt).map(trip=>parseServiceTime(trip.bookingAccess!.opensAt!)-parseServiceTime(trip.bookingAccess!.serverTime)).filter(Number.isFinite);
     if(!waits.length)return;
     const controller=new AbortController();const timer=setTimeout(()=>{
       searchStudentTrips(apiGet,{date:travelDate,routeId:selectedRoute.routeId,boardingStopId:originStop.stopId,alightingStopId:destinationStop.stopId,...(slot?{slot:Number(slot)}:{})},controller.signal)
@@ -208,7 +208,7 @@ export function TripSearchScreen({ onBack }: Props) {
                 return <TripCard key={trip.tripId} trip={{ id: String(trip.tripId), from: start.name, to: end.name,
                   date: start.arrivalAt.slice(0, 10), time: start.arrivalAt.slice(11, 16), arrival: end.arrivalAt.slice(11, 16),
                   slot: trip.slot, slotLabel:trip.slotLabel??undefined, bus: trip.vehicle, seats: trip.availableSeats, totalSeats: trip.capacity }}
-                  action={() => setBookingTrip(trip)} bookingNotice={trip.bookingAccess?.allowed===false&&trip.bookingAccess.opensAt?'Mở đặt: '+formatBookingTimestamp(trip.bookingAccess.opensAt):undefined} actionLabel={trip.bookingAccess?.allowed===false?'Chưa mở đặt':trip.availableSeats ? 'Chọn ghế' : 'Hết ghế'} actionDisabled={trip.availableSeats === 0||trip.bookingAccess?.allowed===false} />;
+                  action={() => setBookingTrip(trip)} bookingNotice={trip.bookingAccess?.reason??(trip.bookingAccess?.allowed===false&&trip.bookingAccess.opensAt?'Mở đặt: '+formatBookingTimestamp(trip.bookingAccess.opensAt):undefined)} actionLabel={trip.bookingAccess?.allowed===false?(trip.bookingAccess.closed?'Đã đóng đặt':trip.bookingAccess.reason?'Đặt chỗ bị khóa':'Chưa mở đặt'):trip.availableSeats ? 'Chọn ghế' : 'Hết ghế'} actionDisabled={trip.availableSeats === 0||trip.bookingAccess?.allowed===false} />;
               })}
               {!liveTrips.length ? <View style={[styles.emptyState, isDarkMode && { backgroundColor: darkPalette.surface }]}><Text style={[styles.emptyTitle, isDarkMode && { color: darkPalette.text }]}>Không tìm thấy chuyến phù hợp</Text></View> : null}
               {selectedRoute && originStop && destinationStop ? <SlotWishlistActions key={[routeId, origin, destination, travelDate, slot, liveTrips.map(trip => trip.tripId + ':' + trip.availableSeats).join(',')].join('/')} trips={liveTrips} selectedSlot={slot ? Number(slot) : undefined} routeId={selectedRoute.routeId} boardingStopId={originStop.stopId} alightingStopId={destinationStop.stopId} date={travelDate} /> : null}

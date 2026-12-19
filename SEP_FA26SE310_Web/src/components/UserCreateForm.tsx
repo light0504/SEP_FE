@@ -46,10 +46,10 @@ export default function UserCreateForm({ request, write, onBusy, onCreated, onCl
     <label>Họ và Tên<input required maxLength={150} autoComplete="name" value={form.fullName} onChange={event => setForm({ ...form, fullName: event.target.value })} /></label>
     <label>Email<input type="email" required maxLength={254} autoComplete="email" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} /></label>
     <label>Mã số<input maxLength={30} value={form.studentCode} onChange={event => setForm({ ...form, studentCode: event.target.value })} /></label>
-    <label>Vai trò<select required value={form.role} onChange={event => setForm({ ...form, role: event.target.value })}>
+    <label>Vai trò<select required value={form.role} onChange={event => setForm({ ...form, role: event.target.value, priorityLevel:event.target.value==='LECTURER'?1:form.priorityLevel })}>
       {!roles.length ? <option value="">{loadingRoles ? 'Đang tải…' : 'Chưa có vai trò'}</option> : roles.map(role => <option key={role} value={role}>{accountRoleLabels[role] || role}</option>)}
     </select></label>
-    <label>Mức ưu tiên<select value={form.priorityLevel} onChange={event => setForm({ ...form, priorityLevel: Number(event.target.value) })}>
+    <label>Mức ưu tiên<select disabled={form.role==='LECTURER'} value={form.priorityLevel} onChange={event => setForm({ ...form, priorityLevel: Number(event.target.value) })}>
       {[1, 2, 3].map(level => <option key={level} value={level}>{level}</option>)}
     </select></label>
   </fieldset>{error ? <p role="alert" className="operation-error">{error}</p> : null}
