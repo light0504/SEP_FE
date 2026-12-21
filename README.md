@@ -72,3 +72,15 @@ Dùng dữ liệu kiểm thử và cùng một backend cho cả ba bước. Ki�
 - **Web báo CORS:** Kiểm tra origin thực tế Vite in ra và cấu hình `ALLOWED_ORIGINS` của backend. Cổng Expo không phải cổng API.
 - **Đăng nhập được nhưng không thấy chuyến:** Kiểm tra vai trò, kỳ/ngày, API đang dùng và ID tài khoản tài xế trên chuyến. Tên nhập thủ công không bảo đảm có phân công.
 - **API trả HTTP 500:** Kiểm tra log backend tại thời điểm lỗi; không suy ra nguyên nhân chỉ từ thông báo chung trên frontend.
+
+## GPS theo chuyến
+
+`SEP_FA26SE310_GPS` là app gửi vị trí độc lập. App tài xế chỉ mở app GPS bằng mã kết nối, không thu thập vị trí. Web admin có mục **Theo dõi xe** và cấu hình đường đi; hành khách xem vị trí/ETA trong chi tiết chỗ đã đặt. Dịch vụ tracking riêng ở `E:\SeatChain-Tracking`; cần chạy cả tracking và BE capstone đã áp dụng V10. Xem README của app GPS để cấu hình và kiểm thử trên điện thoại. Bản đồ chỉ tải khi mở trang theo dõi.
+
+### Luồng GPS hoàn thiện
+
+Tài xế START chuyến → lấy mã/QR trong **GPS chuyến xe** → FBus GPS kết nối không đăng nhập và bật vị trí nền → web/hành khách nhận vị trí và ETA. Web có **Vị trí xe**, **Đường đi của tuyến**, **Lịch sử hành trình**. Hành khách xem bản đồ trong chi tiết đặt chỗ; bản cũ chưa có WebView vẫn có nút mở bản đồ ngoài.
+
+Admin có thể vẽ lại tuyến, nhập tọa độ/GeoJSON LineString, chọn bến ngay trên đường đi, điều chỉnh thời gian dừng và vận tốc dự phòng. Sửa đường đi không thay snapshot của phiên GPS đang chạy. Vị trí cũ bị làm mờ và ETA được ẩn khi mất tín hiệu; lịch sử có đánh dấu khoảng thiếu GPS.
+
+BE chính bổ sung V10 (`trips.gps_closed_at`, `tracking_sessions.closed_at`) để xác định thời điểm dừng nhận GPS. Backend tracking bổ sung V2–V4 trong database riêng. Triển khai BE chính trước, tracking sau, rồi cập nhật web/apps. Việc kiểm thử/đóng gói không tự push Git hoặc deploy.

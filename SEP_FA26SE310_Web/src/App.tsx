@@ -1,3 +1,5 @@
+import {lazy,Suspense} from 'react'
+const TrackingPage=lazy(()=>import('./pages/TrackingPage'))
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Page } from './types'
 import logo from './assets/logo.png'
@@ -19,6 +21,7 @@ import RolesPage from './pages/RolesPage'
 const ADMIN_SESSION_KEY = 'seatChain.adminSession'
 
 const nav: { id: Page; icon: string; label: string }[] = [
+  { id: 'tracking', icon: '⌖', label: 'Theo dõi xe' },
   { id: 'overview', icon: '▦', label: 'Tổng quan' },
   { id: 'semesters', icon: '▦', label: 'Học kỳ' },
   { id: 'trips', icon: '↔', label: 'Quản lý chuyến xe' },
@@ -31,6 +34,7 @@ const nav: { id: Page; icon: string; label: string }[] = [
 ]
 
 const pageRoutes: Record<Page, string> = {
+  tracking: 'tracking',
   overview: 'overview',
   semesters: 'semesters',
   trips: 'trips',
@@ -209,6 +213,7 @@ export default function App() {
 
 function AdminContent({page,request,write,download}:{page:Page;request:AdminGet;write:AdminWrite;download:AdminDownload}){
  const {request:scoped,selectedId,semester,loading,error}=useSemester()
+ if(page==='tracking')return <Suspense fallback={<p>Đang tải…</p>}><TrackingPage request={request} write={write}/></Suspense>
  if(page==='semesters')return <SemestersPage write={write}/>
  if(page==='users')return <UsersPage request={request} write={write} download={download}/>
  if(page==='vehicles')return <VehiclesPage request={request} write={write}/>

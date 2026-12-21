@@ -1,4 +1,4 @@
-export type Page = 'semesters' | 'overview' | 'trips' | 'routes' | 'incident-reports' | 'statistics' | 'users' | 'vehicles' | 'roles'
+export type Page = 'tracking' | 'semesters' | 'overview' | 'trips' | 'routes' | 'incident-reports' | 'statistics' | 'users' | 'vehicles' | 'roles'
 
 export type Trip = {
   id: string

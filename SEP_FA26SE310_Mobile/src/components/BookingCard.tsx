@@ -1,3 +1,4 @@
+import {TripTrackingPanel} from './TripTrackingPanel';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useAppContext } from '../context/AppContext';
@@ -9,6 +10,7 @@ import { bookingStatusLabel, formatBookingTimestamp } from '../utils/bookingPres
 export function BookingCard({ booking, onCancel, onOpenQr, onFeedback, busy = false }: { booking: StudentBooking; onCancel?: () => void; onOpenQr?: () => void; onFeedback?:()=>void; busy?: boolean }) {
   const { isDarkMode } = useAppContext();
   const [expanded, setExpanded] = useState(false);
+  const [tracking,setTracking]=useState(false);
   const palette = isDarkMode ? darkPalette : null;
   const cancelled = booking.status === 'CANCELLED';
   const status = booking.usageStatus === 'TRAVELLED' ? 'Đã đi'
@@ -34,6 +36,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, onFeedback, busy = fa
       <Text style={styles.toggleText}>{expanded ? 'Thu gọn ⌃' : 'Chi tiết ⌄'}</Text>
     </TouchableOpacity>
     {expanded ? <View style={[styles.details, palette && { borderTopColor: palette.border }]}>
+      {!cancelled&&!booking.alightedAt&&['RESERVED','CHECKED_IN'].includes(booking.status)?<><TouchableOpacity accessibilityRole="button" onPress={()=>setTracking(v=>!v)}><Text style={styles.toggleText}>{tracking?'Ẩn vị trí xe':'Vị trí xe'}</Text></TouchableOpacity>{tracking?<TripTrackingPanel tripId={booking.tripId}/>:null}</>:null}
       {booking.semesterName ? <Detail label="Học kỳ" value={booking.semesterName} isDarkMode={isDarkMode} /> : null}
       {['TRIP_CANCELLED','TRIP_EXPIRED'].includes(booking.cancellationReason??'') && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />

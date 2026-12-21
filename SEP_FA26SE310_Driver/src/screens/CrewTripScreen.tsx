@@ -1,3 +1,4 @@
+import { TripGps } from '../components/TripGps';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
@@ -20,7 +21,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
 }) {
   const p = useSchedulePalette();
   const [scanning, setScanning] = useState(!historyOnly && initialSection === 'scan');
-  const [extraScreen, setExtraScreen] = useState<'seats' | 'walk-in' | 'qr' | null>(null);
+  const [extraScreen, setExtraScreen] = useState<'seats' | 'walk-in' | 'qr' | 'gps' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [passengerStatus, setPassengerStatus] = useState(initialSection === 'not-boarded' ? 'RESERVED' : 'all');
   const [passengerStop, setPassengerStop] = useState('all');
@@ -74,6 +75,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
     ]);
   }
 
+  if (!historyOnly && extraScreen === 'gps') return <TripGps tripId={tripId} onBack={()=>setExtraScreen(null)}/>;
   if (!historyOnly && extraScreen === 'walk-in' && d) return <CrewWalkInScreen key={tripId + '/' + position} detail={d} loading={loading} busy={busy} error={error}
     onReload={reload} onBack={() => setExtraScreen(null)}
     onAdd={input => write('/staff/trips/' + tripId + '/walk-in', input)}
@@ -143,7 +145,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
       <ScheduleButton title={busy ? 'Đang lưu…' : progressAction.label} disabled={busy || reportBusy || attendanceBlocksProgress}
         onPress={() => progress(progressAction.action, progressAction.label)} />
     </View> : null}
-    {menuOpen && !busy && !reportBusy ? <CrewTripMenu onClose={() => setMenuOpen(false)} onReload={reload}
+    {menuOpen && !busy && !reportBusy ? <CrewTripMenu onGps={!historyOnly && d?.canDrive && d.operation.status === 'IN_PROGRESS' && d.trip.status === 'SCHEDULED' ? ()=>setExtraScreen('gps') : undefined} onClose={() => setMenuOpen(false)} onReload={reload}
       onReport={d && section !== 'reports' ? openReport : undefined}
       onSeats={!historyOnly && d?.canManagePassengers ? () => setExtraScreen('seats') : undefined}
       onWalkIn={canScan ? () => { setExtraScreen('walk-in'); reload(); } : undefined} /> : null}

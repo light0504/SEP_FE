@@ -3,11 +3,12 @@ import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { CrewSheet } from './CrewSheet';
 import { useSchedulePalette } from './ScheduleControls';
 
-export function CrewTripMenu({ onClose, onReload, onSeats, onReport, onWalkIn }: {
-  onClose: () => void; onReload: () => void; onSeats?: () => void; onReport?: () => void; onWalkIn?: () => void;
+export function CrewTripMenu({ onClose, onReload, onSeats, onReport, onWalkIn, onGps }: {
+  onGps?: () => void; onClose: () => void; onReload: () => void; onSeats?: () => void; onReport?: () => void; onWalkIn?: () => void;
 }) {
   const palette = useSchedulePalette();
   const items = [
+    ...(onGps ? [{ label: 'GPS chuyến xe', action: onGps }] : []),
     ...(onWalkIn ? [{ label: 'Thêm khách vãng lai', action: onWalkIn }] : []),
     ...(onSeats ? [{ label: 'Ghế theo chặng', action: onSeats }] : []),
     ...(onReport ? [{ label: 'Báo cáo sự cố', action: onReport }] : []),

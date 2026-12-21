@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "FBus GPS",
+    "slug": "fbus-gps",
+    "scheme": "fbus-gps",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "vn.fbus.gps",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./src/assets/logo.png"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "vn.fbus.gps",
+      "supportsTablet": false
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Cho phép FBus GPS gửi vị trí cho chuyến xe đang chạy.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép FBus GPS quét mã kết nối chuyến xe.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false,
+          "barcodeScannerEnabled": true
+        }
+      ]
+    ],
+    "icon": "./src/assets/logo.png"
+  }
+}
