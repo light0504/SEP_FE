@@ -15,10 +15,10 @@ export function nearestPoint(points:Coordinate[],p:Coordinate):number{
  let best=-1,min=Infinity;for(let i=0;i<points.length;i++){const d=Math.hypot((points[i][0]-p[0])*111320,(points[i][1]-p[1])*111320*Math.cos(p[0]*Math.PI/180));if(d<min){best=i;min=d;}}
  return min<=200?best:-1;
 }
-export function validateStops(count:number,stops:{pointIndex:number;dwellSeconds:number}[],speed:number):string|null{
+export function validateStops(count:number,stops:{pointIndex:number}[],speed:number):string|null{
  if(count<2)return 'Đường đi cần ít nhất hai điểm.';
  if(!Number.isFinite(speed)||speed<5||speed>80)return 'Vận tốc dự phòng từ 5 đến 80 km/h.';
- let last=-1;for(const s of stops){if(!Number.isInteger(s.pointIndex)||s.pointIndex<=last||s.pointIndex>=count||!Number.isFinite(s.dwellSeconds)||s.dwellSeconds<0||s.dwellSeconds>3600)return 'Chọn các bến theo đúng thứ tự trên đường đi.';last=s.pointIndex;}
+ let last=-1;for(const s of stops){if(!Number.isInteger(s.pointIndex)||s.pointIndex<=last||s.pointIndex>=count)return 'Chọn các bến theo đúng thứ tự trên đường đi.';last=s.pointIndex;}
  if(stops.length<2||stops[0].pointIndex!==0||stops.at(-1)?.pointIndex!==count-1)return 'Bến đầu và cuối phải ở hai đầu đường đi.';
  return null;
 }
@@ -29,4 +29,15 @@ export function placeStop(points:Coordinate[],p:Coordinate):{points:Coordinate[]
  if(best<0||minimum>200)return null;if(fraction<=.001)return {points,index:best-1,inserted:false};if(fraction>=.999)return {points,index:best,inserted:false};
  const a=points[best-1],b=points[best],snap:Coordinate=[a[0]+(b[0]-a[0])*fraction,a[1]+(b[1]-a[1])*fraction];if(points.length>=10000)return null;
  return {points:[...points.slice(0,best),snap,...points.slice(best)],index:best,inserted:true};
+}
+
+export interface RoutePath {points:Coordinate[];stops:{stopId:number;pointIndex:number}[];defaultSpeedKph:number}
+export function readRoutePath(value:RoutePath|null):RoutePath {
+ if(value===null)return {points:[],stops:[],defaultSpeedKph:25};
+ if(!value||!Array.isArray(value.points)||!Array.isArray(value.stops))throw Error('Đường đi trả về không hợp lệ.');
+ const points=readGeometry(JSON.stringify(value.points));
+ if(value.stops.some(s=>!s||!Number.isSafeInteger(s.stopId)||s.stopId<1))throw Error('Điểm dừng trả về không hợp lệ.');
+ const stops=value.stops.map(s=>({stopId:s.stopId,pointIndex:s.pointIndex}));
+ const error=validateStops(points.length,stops,value.defaultSpeedKph);if(error)throw Error(error);
+ return {points,stops,defaultSpeedKph:value.defaultSpeedKph};
 }

@@ -1,3 +1,4 @@
+import { readAdminPayload } from './apiResponse'
 import { compactRequestPath } from './requestPath'
 import { createReadScheduler } from './readScheduler'
 import type { AdminSession } from './auth'
@@ -69,8 +70,8 @@ async function get<T>(path: string, accessToken: string, signal?: AbortSignal, m
       throw new ApiError(message, response.ok ? result?.statusCode ?? response.status : response.status)
     }
     if (!result) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
-    if (method === 'GET' && (result.data === undefined || result.data === null)) throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status)
-    return result.data as T
+    try { return readAdminPayload<T>(path, method, result) }
+    catch { throw new ApiError('Máy chủ trả về dữ liệu không hợp lệ.', response.status) }
   } catch (error) {
     if (signal?.aborted || error instanceof ApiError) throw error
     if (controller.signal.aborted) throw new Error('Máy chủ phản hồi chậm. Vui lòng thử lại.')

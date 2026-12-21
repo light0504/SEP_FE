@@ -81,6 +81,8 @@ Dùng dữ liệu kiểm thử và cùng một backend cho cả ba bước. Ki�
 
 Tài xế START chuyến → lấy mã/QR trong **GPS chuyến xe** → FBus GPS kết nối không đăng nhập và bật vị trí nền → web/hành khách nhận vị trí và ETA. Web có **Vị trí xe**, **Đường đi của tuyến**, **Lịch sử hành trình**. Hành khách xem bản đồ trong chi tiết đặt chỗ; bản cũ chưa có WebView vẫn có nút mở bản đồ ngoài.
 
-Admin có thể vẽ lại tuyến, nhập tọa độ/GeoJSON LineString, chọn bến ngay trên đường đi, điều chỉnh thời gian dừng và vận tốc dự phòng. Sửa đường đi không thay snapshot của phiên GPS đang chạy. Vị trí cũ bị làm mờ và ETA được ẩn khi mất tín hiệu; lịch sử có đánh dấu khoảng thiếu GPS.
+Admin có thể vẽ lại tuyến, nhập tọa độ/GeoJSON LineString, chọn bến ngay trên đường đi, điều chỉnh vận tốc dự phòng. Sửa đường đi không thay snapshot của phiên GPS đang chạy. Vị trí cũ bị làm mờ và ETA được ẩn khi mất tín hiệu; lịch sử có đánh dấu khoảng thiếu GPS.
 
 BE chính bổ sung V10 (`trips.gps_closed_at`, `tracking_sessions.closed_at`) để xác định thời điểm dừng nhận GPS. Backend tracking bổ sung V2–V4 trong database riêng. Triển khai BE chính trước, tracking sau, rồi cập nhật web/apps. Việc kiểm thử/đóng gói không tự push Git hoặc deploy.
+
+Trong **Đường đi của tuyến**, chọn **Vẽ đường** để bấm thêm tọa độ hoặc **Di chuyển bản đồ** để chỉ xem. Tuyến chưa có đường đi (`data: null`) vẫn vẽ được; nếu API lỗi, dùng **Tải lại đường đi** phía trên bản đồ. Thời gian dừng dự kiến đã bỏ: trạng thái xe theo thao tác tài xế, chỉ hiển thị ETA di chuyển khi xe đã khởi hành. Bản sửa này không thêm migration; cập nhật tracking, BE chính rồi FE để dùng đầy đủ.
