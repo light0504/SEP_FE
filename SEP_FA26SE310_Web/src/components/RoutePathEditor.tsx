@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import type {AdminGet, AdminWrite} from '../services/apiClient';
+import {ApiError, type AdminGet, type AdminWrite} from '../services/apiClient';
 import type {ApiRoute} from '../types/transport';
 import {placeStop, readGeometry, validateStops, readRoutePath, type RoutePath} from '../services/trackingGeometry';
 import TrackingMap from './TrackingMap';
@@ -37,7 +37,11 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
     const c = new AbortController();
     setLoading(true); setLoaded(false); setPicking(null); setError(''); setLoadError(''); setNotice('');
     setPath(emptyPath()); setRaw('');
-    request<RoutePath|null>('/admin/tracking/routes/' + id, c.signal).then(value => {
+    request<RoutePath|null>('/admin/tracking/routes/' + id, c.signal).catch(e => {
+      // Older routes have no GPS geometry yet. The first save creates it with PUT.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }).then(value => {
       if (c.signal.aborted) return;
       const next = readRoutePath(value);
       setPath(next); setRaw(next.points.map(p => p.join(',')).join('\n'));
