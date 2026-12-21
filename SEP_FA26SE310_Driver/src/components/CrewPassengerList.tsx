@@ -1,37 +1,36 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { ScheduleSelect, useSchedulePalette, scheduleStyles as s } from './ScheduleControls';
+import { useSchedulePalette, scheduleStyles as s } from './ScheduleControls';
 import { CrewPassengerSheet } from './CrewPassengerSheet';
 import { isCrewAtStop, passengerLabels, type CrewDetail } from '../types/crew';
 
 interface Props {
   detail: CrewDetail; busy: boolean; readOnly?: boolean;
-  initialStatus?: string; initialStop?: string; onMark: (bookingId: number, action: string) => void;
+  onMark: (bookingId: number, action: string) => void;
 }
 
-export function CrewPassengerList({ detail, busy, readOnly = false, initialStatus = 'all', initialStop = 'all', onMark }: Props) {
+export function CrewPassengerList({ detail, busy, readOnly = false, onMark }: Props) {
   const palette = useSchedulePalette();
   const [query, setQuery] = useState('');
-  const [stop, setStop] = useState(initialStop);
-  const [status, setStatus] = useState(initialStatus);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const { passengers, operation, trip } = detail;
+  const { passengers, operation } = detail;
   const canMark = !readOnly && detail.canManagePassengers && isCrewAtStop(detail);
 
   const search = query.trim().toLowerCase();
-  const rows = passengers.filter(passenger =>
-    (stop === 'all' || String(passenger.boardingPosition) === stop || String(passenger.alightingPosition) === stop)
-    && (status === 'all' || passenger.status === status)
-    && [passenger.fullName, passenger.studentCode, passenger.seatCode]
-      .some(value => value?.toLowerCase().includes(search)),
-  );
+  const priority = (passenger: CrewDetail['passengers'][number]) => {
+    if (passenger.status === 'RESERVED' && passenger.boardingPosition === operation.currentStopPosition) return 0;
+    if (passenger.status === 'CHECKED_IN' && !passenger.alightedAt && passenger.alightingPosition === operation.currentStopPosition) return 1;
+    if (passenger.status === 'CHECKED_IN' && !passenger.alightedAt) return 2;
+    if (passenger.status === 'RESERVED') return 3;
+    return 4;
+  };
+  const rows = passengers.filter(passenger => [passenger.fullName, passenger.studentCode, passenger.seatCode]
+      .some(value => value?.toLowerCase().includes(search))).sort((a,b)=>priority(a)-priority(b));
   const selected = passengers.find(passenger => passenger.bookingId === selectedId);
   const canCheckIn = !!selected && canMark && selected.status === 'RESERVED' && selected.boardingPosition === operation.currentStopPosition;
-  const canCheckOut = !!selected && canMark && selected.status === 'CHECKED_IN' && selected.alightingPosition === operation.currentStopPosition;
-  const filtersActive = stop !== initialStop || status !== initialStatus;
+  const canCheckOut = !!selected && canMark && selected.status === 'CHECKED_IN' && !selected.alightedAt && selected.alightingPosition === operation.currentStopPosition;
   const waiting = passengers.filter(passenger => passenger.status === 'RESERVED' && passenger.boardingPosition === operation.currentStopPosition).length;
-  const alighting = passengers.filter(passenger => passenger.status === 'CHECKED_IN' && passenger.alightingPosition === operation.currentStopPosition).length;
+  const alighting = passengers.filter(passenger => passenger.status === 'CHECKED_IN' && !passenger.alightedAt && passenger.alightingPosition === operation.currentStopPosition).length;
 
   function act(action: string) {
     if (!selected || busy || readOnly) return;
@@ -43,8 +42,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, initialStatu
       ]);
       return;
     }
-    if ((action === 'CHECK_IN' && !canCheckIn) || (action === 'CHECK_OUT' && !canCheckOut)) return;
-    if (action !== 'CHECK_IN' && action !== 'CHECK_OUT') return;
+    if (action !== 'CHECK_OUT' || !canCheckOut) return;
     setSelectedId(null); onMark(selected.bookingId, action);
   }
 
@@ -52,17 +50,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, initialStatu
     <View style={styles.searchRow}>
       <TextInput accessibilityLabel="Tìm hành khách" placeholder="Tên, MSSV hoặc ghế" placeholderTextColor={palette.muted}
         editable={!busy} value={query} onChangeText={setQuery} style={[s.control, styles.search, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bộ lọc hành khách" accessibilityState={{ expanded: filtersOpen, selected: filtersActive, disabled: busy }}
-        disabled={busy} onPress={() => setFiltersOpen(value => !value)} style={[styles.filter, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-        <Text style={{ color: palette.text, fontWeight: '700' }}>Lọc{filtersActive ? ' •' : ''}</Text>
-      </TouchableOpacity>
     </View>
-    {filtersOpen ? <View>
-      <ScheduleSelect label="Điểm đón / trả" value={stop} disabled={busy}
-        options={[{ value: 'all', label: 'Tất cả' }, ...trip.stops.map(item => ({ value: String(item.position), label: item.name }))]} onChange={setStop} />
-      <ScheduleSelect label="Trạng thái" value={status} disabled={busy}
-        options={[{ value: 'all', label: 'Tất cả' }, ...Object.entries(passengerLabels).map(([value, label]) => ({ value, label }))]} onChange={setStatus} />
-    </View> : null}
     <Text style={[s.meta, { color: palette.muted }]}>{rows.length} hành khách{canMark ? ' · ' + waiting + ' chờ lên · ' + alighting + ' chờ xuống' : ''}</Text>
     {!rows.length ? <Text style={[s.meta, { color: palette.muted }]}>Không có hành khách.</Text> : null}
     {rows.map(passenger => <TouchableOpacity key={passenger.bookingId} accessibilityRole="button"
@@ -82,7 +70,7 @@ export function CrewPassengerList({ detail, busy, readOnly = false, initialStatu
 }
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  search: { flex: 1, minWidth: 0 }, filter: { minWidth: 60, minHeight: 50, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
+  search: { flex: 1, minWidth: 0 },
   passenger: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderRadius: 12 },
   identity: { flex: 1, gap: 4 }, seat: { fontSize: 17, fontWeight: '800', flexShrink: 1 }, status: { fontSize: 12, lineHeight: 18 },
 });

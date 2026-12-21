@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, BackHandler, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { DashboardTile } from '../components/DashboardTile';
 import { DriverReportsScreen } from './DriverReportsScreen';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
@@ -12,9 +12,13 @@ import { formatBookingTimestamp } from '../utils/bookingPresentation';
 import { DriverHistoryScreen } from './DriverHistoryScreen';
 import { ProfileScreen } from './ProfileScreen';
 import { CrewTripScreen } from './CrewTripScreen';
+import {connectGps,gpsState,startTripGps, type CompanionState} from '../services/gpsCompanion';
 
 export function CrewHomeScreen() {
-  const { profile } = useAppContext();
+  const { profile, apiPost } = useAppContext();
+  const [gps,setGps]=useState<CompanionState|null>(null);
+  const [gpsBusy,setGpsBusy]=useState(false);
+  useEffect(()=>{let alive=true; const check=()=>void gpsState().then(v=>{if(alive)setGps(v)}).catch(()=>{if(alive)setGps(null)});check();const sub=AppState.addEventListener('change',stage=>{if(stage==='active')check()});return()=>{alive=false;sub.remove()};},[]);
   const p = useSchedulePalette();
   const [page, setPage] = useState<'home' | 'schedule' | 'profile' | 'history' | 'reports'>('home');
   const [filter, setFilter] = useState<'today' | 'upcoming'>('today');
@@ -48,6 +52,11 @@ export function CrewHomeScreen() {
     {page === 'profile' ? <ProfileScreen /> : <>
       <View style={styles.header}><Image source={require('../assets/logo.png')} style={styles.logo} /><View style={{ flex: 1 }}><Text style={styles.name}>{profile.name}</Text><Text style={styles.role}>Tài xế</Text></View></View>
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}>
+        {page==='home' ? <ScheduleButton title={gpsBusy?'Đang kết nối…':gps?.running?'GPS đang hoạt động':gps?.paired?'FBus GPS đã kết nối':'Kết nối FBus GPS'} secondary={!!gps?.paired} disabled={gpsBusy} onPress={async()=>{
+            setGpsBusy(true);
+            try {const active=trips.find(t=>t.trip.status==='SCHEDULED'&&t.operation.status==='IN_PROGRESS');if(active)await startTripGps(active.trip.tripId,apiPost);else await connectGps();}
+            catch(e){Alert.alert('GPS',e instanceof Error?e.message:'Không thể kết nối FBus GPS.');}finally{setGpsBusy(false);}
+          }}/> : null}
         <View style={s.row}><Text style={[s.title, { color: p.text }]}>{page === 'home' ? 'Chuyến hôm nay' : 'Chuyến được phân công'}</Text><TouchableOpacity accessibilityRole="button" disabled={loading} onPress={refresh} style={{ padding: 10 }}><Text style={{ color: p.text }}>Tải lại</Text></TouchableOpacity></View>
         {page === 'schedule' ? <View style={s.chips}>{([{ key: 'today', label: 'Hôm nay' }, { key: 'upcoming', label: 'Sắp tới' }] as const).map(item => <TouchableOpacity key={item.key} accessibilityRole="button" accessibilityState={{ selected: filter === item.key }} onPress={() => setFilter(item.key)} style={[s.chip, { borderColor: p.border, backgroundColor: filter === item.key ? '#1D6B4F' : p.surface }]}><Text style={{ color: filter === item.key ? '#fff' : p.text }}>{item.label}</Text></TouchableOpacity>)}</View> : null}
         {loading ? <ActivityIndicator style={{ padding: 30 }} /> : error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={refresh} /></>

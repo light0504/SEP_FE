@@ -4,12 +4,12 @@ import type {ApiRoute} from '../types/transport';
 import {placeStop, readGeometry, validateStops, readRoutePath, type RoutePath} from '../services/trackingGeometry';
 import TrackingMap from './TrackingMap';
 import Modal from './Modal';
+import '../styles/tracking.css';
 
 const emptyPath = (): RoutePath => ({points: [], stops: [], defaultSpeedKph: 25});
 
-export default function RoutePathEditor({request, write}: {request: AdminGet; write: AdminWrite}) {
-  const [routes, setRoutes] = useState<ApiRoute[]>([]);
-  const [id, setId] = useState(0);
+export default function RoutePathEditor({route, request, write}: {route: ApiRoute; request: AdminGet; write: AdminWrite}) {
+  const id = route.routeId;
   const [path, setPath] = useState<RoutePath>(emptyPath);
   const [raw, setRaw] = useState('');
   const [loading, setLoading] = useState(true);
@@ -25,21 +25,18 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    const c = new AbortController();
-    request<ApiRoute[]>('/admin/routes', c.signal).then(rows => {
-      if (!c.signal.aborted) {setRoutes(rows); setId(rows[0]?.routeId ?? 0); if (!rows.length) setLoading(false);}
-    }).catch(e => {if (!c.signal.aborted) {setLoadError(e instanceof Error ? e.message : 'Không tải được tuyến.'); setLoading(false);}});
-    return () => c.abort();
-  }, [request]);
-
-  useEffect(() => {
     if (!id) return;
     const c = new AbortController();
     setLoading(true); setLoaded(false); setPicking(null); setError(''); setLoadError(''); setNotice('');
     setPath(emptyPath()); setRaw('');
     request<RoutePath|null>('/admin/tracking/routes/' + id, c.signal).catch(e => {
       // Older routes have no GPS geometry yet. The first save creates it with PUT.
-      if (e instanceof ApiError && e.status === 404) return null;
+      if (e instanceof ApiError && e.status === 404) {
+        if (!c.signal.aborted && e.message === 'API route not found') {
+          setLoadError('Máy chủ chưa hỗ trợ cấu hình đường đi.');
+        }
+        return null;
+      }
       throw e;
     }).then(value => {
       if (c.signal.aborted) return;
@@ -51,10 +48,9 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
     return () => c.abort();
   }, [id, request, attempt]);
 
-  const route = routes.find(r => r.routeId === id);
-  const disabled = loading || saving || !loaded || !route;
+  const disabled = loading || saving || !loaded;
   const indexOf = (stopId: number, i: number) => path.stops.find(s => s.stopId === stopId)?.pointIndex
-    ?? (i === 0 ? 0 : i === (route?.stops.length ?? 0) - 1 ? path.points.length - 1 : -1);
+    ?? (i === 0 ? 0 : i === route.stops.length - 1 ? path.points.length - 1 : -1);
 
   function changePoints(points: [number, number][]) {
     setPath(old => ({...old, points, stops: old.stops.filter(s => s.pointIndex < points.length)}));
@@ -76,24 +72,25 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
     setRaw(chosen.points.map(p => p.join(',')).join('\n')); setPicking(null);
   }
   async function save() {
-    if (disabled || !route) return;
+    if (disabled) return;
     setError(''); setNotice('');
     const data = {...path, stops: route.stops.map((s, i) => ({stopId: s.stopId, pointIndex: indexOf(s.stopId, i)}))};
     const validation = validateStops(path.points.length, data.stops, path.defaultSpeedKph);
     if (validation) {setError(validation); return;}
     setSaving(true);
     try {await write('PUT', '/admin/tracking/routes/' + id, data); setPath(data); setNotice('Đã lưu đường đi.');}
-    catch (e) {setError(e instanceof Error ? e.message : 'Không thể lưu đường đi.');}
+    catch (e) {
+      setError(e instanceof ApiError && e.status === 404 && e.message === 'API route not found'
+        ? 'Máy chủ chưa hỗ trợ lưu đường đi.'
+        : e instanceof Error ? e.message : 'Không thể lưu đường đi.');
+    }
     finally {setSaving(false);}
   }
 
   return <div className="panel" style={{padding: 20, display: 'grid', gap: 16}}>
-    <select aria-label="Tuyến xe" value={id} disabled={loading || saving} onChange={e => setId(Number(e.target.value))}>
-      {routes.map(r => <option value={r.routeId} key={r.routeId}>{r.name}</option>)}
-    </select>
+    <strong>{route.name}</strong>
     {loading ? <p role="status">Đang tải đường đi…</p> : null}
     {loadError ? <div role="alert" className="error">{loadError}{id ? <button className="btn" onClick={() => setAttempt(v => v + 1)}>Tải lại đường đi</button> : null}</div> : null}
-    {!loading && !routes.length && !loadError ? <p>Chưa có tuyến xe.</p> : null}
     <div className="op-toolbar">
       <button type="button" className={drawing && picking === null ? 'btn btn-primary' : 'btn'} aria-pressed={drawing && picking === null} disabled={disabled} onClick={() => {setDrawing(true); setPicking(null);}}>Vẽ đường</button>
       <button type="button" className={!drawing && picking === null ? 'btn btn-primary' : 'btn'} aria-pressed={!drawing && picking === null} disabled={disabled} onClick={() => {setDrawing(false); setPicking(null);}}>Di chuyển bản đồ</button>
@@ -102,9 +99,9 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
       <button className="btn" disabled={disabled || !path.points.length} onClick={() => changePoints(path.points.slice(0, -1))}>Bỏ điểm cuối</button>
       <span>{path.points.length} điểm đường đi</span>
     </div>
-    {picking !== null ? <p>Chọn bến {route?.stops.find(s => s.stopId === picking)?.name} trên đường đi. <button className="btn" onClick={() => setPicking(null)}>Hủy chọn</button></p> : null}
+    {picking !== null ? <p>Chọn bến {route.stops.find(s => s.stopId === picking)?.name} trên đường đi. <button className="btn" onClick={() => setPicking(null)}>Hủy chọn</button></p> : null}
     <TrackingMap points={path.points} viewKey={'route-' + id + '-' + fit}
-      markers={route?.stops.map((s, i) => ({name: s.name, pointIndex: indexOf(s.stopId, i)}))}
+      markers={route.stops.map((s, i) => ({name: s.name, pointIndex: indexOf(s.stopId, i)}))}
       onPoint={!disabled && (drawing || picking !== null) ? clickPoint : undefined}/>
     <label>Tọa độ vĩ độ, kinh độ hoặc GeoJSON<textarea rows={5} value={raw} disabled={disabled} onChange={e => setRaw(e.target.value)}/></label>
     <button className="btn" disabled={disabled} onClick={() => {
@@ -112,7 +109,7 @@ export default function RoutePathEditor({request, write}: {request: AdminGet; wr
       catch (e) {setError(e instanceof Error ? e.message : 'Tọa độ không hợp lệ.');}
     }}>Áp dụng tọa độ</button>
     <table className="data-table"><thead><tr><th>Điểm dừng</th><th>Điểm trên đường đi</th></tr></thead><tbody>
-      {route?.stops.map((s, i) => <tr key={s.stopId}><td>{s.name}<button type="button" className="btn" disabled={disabled || path.points.length < 2} onClick={() => setPicking(s.stopId)}>Chọn trên bản đồ</button></td><td>
+      {route.stops.map((s, i) => <tr key={s.stopId}><td>{s.name}<button type="button" className="btn" disabled={disabled || path.points.length < 2} onClick={() => setPicking(s.stopId)}>Chọn trên bản đồ</button></td><td>
         <input aria-label={'Vị trí ' + s.name} type="number" min={1} max={path.points.length} disabled={disabled || !path.points.length} value={indexOf(s.stopId, i) + 1}
           onChange={e => {const pointIndex = Number(e.target.value) - 1; setPath(p => ({...p, stops: [...p.stops.filter(v => v.stopId !== s.stopId), {stopId: s.stopId, pointIndex}]})); setNotice('');}}/>
       </td></tr>)}

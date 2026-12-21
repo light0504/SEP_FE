@@ -1,12 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
-import type {AdminGet,AdminWrite} from '../services/apiClient';
+import type {AdminGet} from '../services/apiClient';
 import TrackingMap from '../components/TrackingMap';
-import RouteEditor from '../components/RoutePathEditor';
 import '../styles/operations.css';
 import '../styles/tracking.css';
 type Live={sessionId:string|null;serverTime?:string;connected?:boolean;signal?:string;inTransit?:boolean;currentStopPosition?:number;routeConfigured?:boolean;gapDetected?:boolean;tripId:number;routeName:string;vehicle:string;stale:boolean;offRoute:boolean;position:{latitude:number;longitude:number;recordedAt:string}|null;distanceMeters:number;speedKph:number|null;geometry:[number,number][];etas:{stopId:number;name:string;seconds:number;remainingMeters:number;arrivalAt:string}[]};
-export default function TrackingPage({request,write}:{request:AdminGet;write:AdminWrite}){
- const [tab,setTab]=useState<'live'|'routes'|'history'>('live');return <section className="tracking-workspace"><div className="op-toolbar"><button className={tab==='live'?'btn btn-primary':'btn'} onClick={()=>setTab('live')}>Vị trí xe</button><button className={tab==='routes'?'btn btn-primary':'btn'} onClick={()=>setTab('routes')}>Đường đi của tuyến</button><button className={tab==='history'?'btn btn-primary':'btn'} onClick={()=>setTab('history')}>Lịch sử hành trình</button></div>{tab==='live'?<LiveMap request={request}/>:tab==='history'?<JourneyHistory request={request}/>:<RouteEditor request={request} write={write}/>}</section>;
+export default function TrackingPage({request}:{request:AdminGet}){
+ const [tab,setTab]=useState<'live'|'history'>('live');return <section className="tracking-workspace"><div className="op-toolbar"><button className={tab==='live'?'btn btn-primary':'btn'} onClick={()=>setTab('live')}>Vị trí xe</button><button className={tab==='history'?'btn btn-primary':'btn'} onClick={()=>setTab('history')}>Lịch sử hành trình</button></div>{tab==='live'?<LiveMap request={request}/>:<JourneyHistory request={request}/>}</section>;
 }
 function LiveMap({request}:{request:AdminGet}){
  const fetchedAt=useRef(Date.now());const [clock,setClock]=useState(Date.now());

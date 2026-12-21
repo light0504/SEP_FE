@@ -3,11 +3,17 @@ import * as TaskManager from 'expo-task-manager';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
-import {AppState,Platform} from 'react-native';
+import {AppState,Platform,NativeModules} from 'react-native';
 import {API,TRACKING,request} from './config';
 import {activationCode,parseTimestamp,acknowledged,batchRows,decodeGrant,retryDelay,sampleFixes,validFix,type Fix,type QueueRow,type Session} from './protocol';
 export type {Session} from './protocol';
 const TASK='fbus-gps-location-v1',KEY='fbus.gps.session',PENDING='fbus.gps.pendingStop',LAST='fbus.gps.lastSent',ERROR='fbus.gps.error';
+export interface CompanionState {paired:boolean;tripId:string|null;code:string|null;running:boolean}
+export async function companionState():Promise<CompanionState> {
+ const bridge=NativeModules.FBusCompanion;
+ if(Platform.OS!=='android'||!bridge)throw new Error('Cần bản Android mới của FBus GPS.');
+ return bridge.state();
+}
 const STORE={keychainAccessible:SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY};
 const put=(key:string,value:string)=>SecureStore.setItemAsync(key,value,STORE);
 const db=SQLite.openDatabaseSync('gps-queue.db');
@@ -21,7 +27,7 @@ export async function pair(value:string){return exclusive(async()=>{
  const s=decodeGrant(response);await SecureStore.deleteItemAsync(LAST);await SecureStore.deleteItemAsync(ERROR);await put(KEY,JSON.stringify(s));db.runSync('INSERT OR REPLACE INTO gps_intent VALUES (1,0)');nextNetworkAt=0;failures=0;return s;
 });}
 async function stopLocation(){if(await Location.hasStartedLocationUpdatesAsync(TASK))await Location.stopLocationUpdatesAsync(TASK);}
-async function stopLocal(){try{await stopLocation();}finally{await SecureStore.deleteItemAsync(KEY);db.runSync('DELETE FROM points');db.runSync('DELETE FROM fix_cursor');nextNetworkAt=0;}}
+async function stopLocal(){const old=await session();try{await stopLocation();if(old)await NativeModules.FBusCompanion?.clearTrip(String(old.tripId));}finally{await SecureStore.deleteItemAsync(KEY);db.runSync('DELETE FROM points');db.runSync('DELETE FROM fix_cursor');nextNetworkAt=0;}}
 export async function stop(){return exclusive(async()=>{
  db.runSync('INSERT OR REPLACE INTO gps_intent VALUES (1,1)');await stopLocation();const s=await session();if(!s)return;
  try{await put(PENDING,s.token);await put(KEY,JSON.stringify({...s,enabled:false,closed:true}));}finally{await stopLocation();}
@@ -39,16 +45,23 @@ function enqueue(s:Session,locations:Location.LocationObject[]){const now=Date.n
 });}
 async function registerLocation(s:Session){if(!(await Location.hasStartedLocationUpdatesAsync(TASK)))await Location.startLocationUpdatesAsync(TASK,{accuracy:Location.Accuracy.High,timeInterval:10000,distanceInterval:0,deferredUpdatesInterval:10000,pausesUpdatesAutomatically:false,activityType:Location.ActivityType.AutomotiveNavigation,showsBackgroundLocationIndicator:true,foregroundService:{notificationTitle:'FBus GPS đang hoạt động',notificationBody:s.routeName??'Đang gửi vị trí chuyến xe',killServiceOnDestroy:false}});}
 export async function start(){return exclusive(async()=>{
- if(AppState.currentState!=='active')throw new Error('Mở FBus GPS để bật gửi vị trí.');const s=await session();if(!s)throw new Error('Chưa kết nối chuyến.');if(s.closed)throw new Error('Đang đồng bộ dữ liệu cuối chuyến.');
- const foreground=await Location.requestForegroundPermissionsAsync();if(!foreground.granted||foreground.android?.accuracy==='coarse'||foreground.ios?.accuracy==='reduced')throw new Error('Bật quyền vị trí chính xác cho FBus GPS.');
- if(!(await Location.requestBackgroundPermissionsAsync()).granted)throw new Error('Cho phép vị trí luôn luôn trong cài đặt ứng dụng.');
+ if(AppState.currentState!=='active')throw new Error('Mở FBus GPS để bật gửi vị trí.');const s=await session();if(!s)throw new Error('Chưa kết nối chuyến.');if((await companionState()).tripId!==String(s.tripId))throw new Error('Chuyến đã kết thúc.');if(s.closed)throw new Error('Đang đồng bộ dữ liệu cuối chuyến.');
+ const foreground=await Location.getForegroundPermissionsAsync();if(!foreground.granted||foreground.android?.accuracy==='coarse'||foreground.ios?.accuracy==='reduced')throw new Error('Bật quyền vị trí chính xác cho FBus GPS.');
+ if(!(await Location.getBackgroundPermissionsAsync()).granted)throw new Error('Cho phép vị trí luôn luôn trong cài đặt ứng dụng.');
  if(!(await Location.hasServicesEnabledAsync()))throw new Error('Hãy bật vị trí trên điện thoại.');
  try{await request(API,'/tracking/session','GET',s.token);}catch(e){if([401,403,410].includes((e as {status?:number}).status??0))await stopLocal();throw e;}
  // Migrate sessions saved by older builds to a keychain class readable while the screen is locked.
+ if((await companionState()).tripId!==String(s.tripId))throw new Error('Chuyến đã kết thúc.');
  s.enabled=true;await put(KEY,JSON.stringify(s));db.runSync('INSERT OR REPLACE INTO gps_intent VALUES (1,0)');await registerLocation(s);
+ if((await companionState()).tripId!==String(s.tripId)){await stopLocation();throw new Error('Chuyến đã kết thúc.');}
  const initial=await Location.getLastKnownPositionAsync({maxAge:15000,requiredAccuracy:100}).catch(()=>null);if(initial)enqueue(s,[initial]);await flushUnlocked(true);
 });}
 async function flushUnlocked(force=false){
+ const local=await session();
+ if(local&&!local.closed&&(await companionState()).tripId!==String(local.tripId)){
+  db.runSync('INSERT OR REPLACE INTO gps_intent VALUES (1,1)');await stopLocation();
+  await put(KEY,JSON.stringify({...local,enabled:false,closed:true}));force=true;
+ }
  if(!force&&Date.now()<nextNetworkAt)return;
  try{
   await revokePending();const s=await session();if(!s)return;
@@ -76,19 +89,21 @@ async function drainClosedUnlocked(){
  const began=Date.now();for(let i=0;i<4;i++){const current=await session();if(!current?.closed||Date.now()-began>12000)break;await new Promise(resolve=>setTimeout(resolve,2100));await flushUnlocked(true);}
 }
 export function flush(force=false){return exclusive(async()=>{await flushUnlocked(force);await drainClosedUnlocked();});}
-export async function restore(){return exclusive(async()=>{
- const s=await session();if(!s){await stopLocation();return;}await put(KEY,JSON.stringify(s));
- let networkError:unknown;try{await flushUnlocked(true);await drainClosedUnlocked();}catch(e){networkError=e;}
- const current=await session();
- if(current?.enabled&&AppState.currentState==='active'&&!(await Location.hasStartedLocationUpdatesAsync(TASK))){
-  const foreground=await Location.getForegroundPermissionsAsync(),background=await Location.getBackgroundPermissionsAsync();
-  if(foreground.granted&&background.granted&&await Location.hasServicesEnabledAsync())await registerLocation(current);
-  else await put(ERROR,'Bật lại quyền vị trí để tiếp tục gửi GPS.');
- }
- if(networkError)throw networkError;
-});}
 export async function status(){return {session:await session(),running:await Location.hasStartedLocationUpdatesAsync(TASK),queued:db.getFirstSync<{n:number}>('SELECT count(*) n FROM points')?.n??0,lastSent:await SecureStore.getItemAsync(LAST),error:await SecureStore.getItemAsync(ERROR)};}
 TaskManager.defineTask<{locations:Location.LocationObject[]}>(TASK,async({data,error})=>{
  if(error){await put(ERROR,'Không lấy được vị trí. Kiểm tra quyền GPS.');return;}if(!data)return;
- try{await exclusive(async()=>{const s=await session();if(!s?.enabled)return;enqueue(s,data.locations);await flushUnlocked().then(drainClosedUnlocked).catch(()=>undefined);});}catch{await put(ERROR,'Chưa lưu được vị trí. Mở lại FBus GPS để kiểm tra.').catch(()=>undefined);}
+ try{await exclusive(async()=>{const s=await session();if(!s?.enabled)return;if((await companionState()).tripId!==String(s.tripId)){await stopLocation();await flushUnlocked(true);return;}enqueue(s,data.locations);await flushUnlocked().then(drainClosedUnlocked).catch(()=>undefined);});}catch{await put(ERROR,'Chưa lưu được vị trí. Mở lại FBus GPS để kiểm tra.').catch(()=>undefined);}
 });
+
+// The command is received over Android's local authenticated provider, never from a public URL.
+export async function syncCompanion(){
+ let command=await companionState();
+ let current=await session();
+ if(!command.paired){await stopLocation();if(current)await flush(true);return;}
+ if(current&&(current.closed||String(current.tripId)!==command.tripId)){await flush(true);current=await session();command=await companionState();}
+ if(!command.tripId||!command.code)return;
+ if(current&&String(current.tripId)!==command.tripId)throw new Error('Đang đồng bộ chuyến trước. Thử lại khi có mạng.');
+ if(!current){const grant=await pair(command.code);if(String(grant.tripId)!==command.tripId){await stop();throw new Error('Thông tin chuyến không khớp.');}current=grant;}
+ if(!current.closed&&!(await Location.hasStartedLocationUpdatesAsync(TASK))){await start();}
+ else await flush();
+}

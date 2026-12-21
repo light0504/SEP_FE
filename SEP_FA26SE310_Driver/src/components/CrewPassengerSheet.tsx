@@ -16,7 +16,6 @@ export function CrewPassengerSheet({ passenger, busy, canCheckIn, canCheckOut, c
     </View>
     <Text style={[s.meta, { color: palette.text }]}>{passenger.boardingStop} → {passenger.alightingStop}</Text>
     {passenger.studentCode ? <Text style={[s.meta, { color: palette.muted }]}>MSSV: {passenger.studentCode}</Text> : null}
-    {canCheckIn ? <ScheduleButton title={busy ? 'Đang lưu…' : 'Xác nhận lên xe'} disabled={busy} onPress={() => onAction('CHECK_IN')} /> : null}
     {canCheckOut ? <ScheduleButton title={busy ? 'Đang lưu…' : 'Xác nhận xuống xe'} disabled={busy} onPress={() => onAction('CHECK_OUT')} /> : null}
     {canCheckIn && canMarkAbsent ? <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => onAction('NO_SHOW')}
       style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>

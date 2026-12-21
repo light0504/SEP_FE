@@ -35,7 +35,7 @@ export function CrewQrScannerScreen({tripId,onBack,onUpdated}:{tripId:number;onB
   finally{pending.current=false;if(mounted.current)setBusy(false);}
  };
  return <View style={[s.screen,{backgroundColor:p.background}]}>
-  <View style={[s.row,{padding:16,backgroundColor:p.surface}]}><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onBack} style={{padding:8}}><Text style={{color:p.text}}>‹ Hành khách</Text></TouchableOpacity><Text style={[s.title,{color:p.text}]}>Quét QR lên xe</Text></View>
+  <View style={[s.row,{padding:16,backgroundColor:p.surface}]}><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onBack} style={{padding:8}}><Text style={{color:p.text}}>‹ Hành khách</Text></TouchableOpacity></View>
   <ScrollView contentContainerStyle={s.content}>
    {!permission?<ActivityIndicator/>:!permission.granted?<>
     <Text style={[s.meta,{color:p.text}]}>Cho phép camera để quét QR.</Text><ScheduleButton title={permission.canAskAgain?'Cho phép camera':'Mở cài đặt'} onPress={()=>void(permission.canAskAgain?requestPermission():Linking.openSettings()).catch(()=>setError('Không thể mở quyền camera.'))}/>

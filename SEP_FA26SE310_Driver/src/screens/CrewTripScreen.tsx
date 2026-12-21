@@ -1,5 +1,6 @@
-import { TripGps } from '../components/TripGps';
-import React, { useRef, useState } from 'react';
+import { startTripGps, stopTripGps } from '../services/gpsCompanion';
+import { useAppContext } from '../context/AppContext';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
 import { CrewPassengerList } from '../components/CrewPassengerList';
@@ -11,7 +12,6 @@ import { formatBookingTimestamp } from '../utils/bookingPresentation';
 import { CrewReportsScreen } from './CrewReportsScreen';
 import { CrewQrScannerScreen } from './CrewQrScannerScreen';
 import { CrewQrDisplayScreen } from './CrewQrDisplayScreen';
-import { CrewSeatsScreen } from './CrewSeatsScreen';
 import { CrewWalkInScreen } from './CrewWalkInScreen';
 
 type ProgressAction = 'START' | 'DEPART' | 'ARRIVE' | 'COMPLETE';
@@ -20,15 +20,18 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
   tripId: number; initialSection: CrewEntry; onBack: () => void; historyOnly?: boolean;
 }) {
   const p = useSchedulePalette();
+  const {apiPost}=useAppContext();
   const [scanning, setScanning] = useState(!historyOnly && initialSection === 'scan');
-  const [extraScreen, setExtraScreen] = useState<'seats' | 'walk-in' | 'qr' | 'gps' | null>(null);
+  const [extraScreen, setExtraScreen] = useState<'qr' | null>(null);
+  const [walkInOpen,setWalkInOpen]=useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [passengerStatus, setPassengerStatus] = useState(initialSection === 'not-boarded' ? 'RESERVED' : 'all');
-  const [passengerStop, setPassengerStop] = useState('all');
   const [reportBusy, setReportBusy] = useState(false);
   const [section, setSection] = useState<CrewSection>(initialSection === 'scan' || initialSection === 'not-boarded' ? 'passengers' : initialSection);
   const returnSection = useRef<CrewSection>('trip');
-  const { data: d, loading, busy, error, reload, write, replace } = useCrewData<CrewDetail>('/staff/trips/' + tripId);
+  const { data: d, loading, busy, error, reload, write, replace } = useCrewData<CrewDetail>('/staff/trips/' + tripId, !historyOnly ? tripId : undefined);
+  useEffect(()=>{
+    if(!historyOnly && d && (d.operation.status==='COMPLETED'||d.trip.status!=='SCHEDULED')) void stopTripGps(tripId).catch(()=>undefined);
+  },[tripId,historyOnly,d?.operation.status,d?.trip.status]);
   const position = d?.operation.currentStopPosition ?? -1;
   const currentStop = d?.trip.stops.find(stop => stop.position === position);
   const nextStop = d?.trip.stops.find(stop => stop.position === position + 1);
@@ -49,8 +52,8 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
   }
   const attendanceBlocksProgress = !!progressAction && ['DEPART', 'COMPLETE'].includes(progressAction.action) && pending > 0;
 
-  function showStopPassengers(stopPosition: number) {
-    setPassengerStatus('all'); setPassengerStop(String(stopPosition)); setSection('passengers');
+  function showStopPassengers() {
+    setSection('passengers');
   }
   function openReport() {
     returnSection.current = section === 'passengers' ? 'passengers' : 'trip';
@@ -68,21 +71,16 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
       { text: 'Xác nhận', onPress: async () => {
         const updated = await write('/staff/trips/' + tripId + '/progress', { action, expectedPosition: position });
         if (!updated) return;
+        if(action==='START') void startTripGps(tripId,apiPost).catch(e=>Alert.alert('GPS',e instanceof Error?e.message:'Không thể bật FBus GPS.'));
+        if(action==='COMPLETE') await stopTripGps(tripId).catch(e=>Alert.alert('GPS',e instanceof Error?e.message:'Không thể dừng FBus GPS.'));
         setScanning(false);
-        if (action === 'START' || action === 'ARRIVE') showStopPassengers(updated.operation.currentStopPosition);
+        if (action === 'START' || action === 'ARRIVE') showStopPassengers();
         else setSection('trip');
       } },
     ]);
   }
 
-  if (!historyOnly && extraScreen === 'gps') return <TripGps tripId={tripId} onBack={()=>setExtraScreen(null)}/>;
-  if (!historyOnly && extraScreen === 'walk-in' && d) return <CrewWalkInScreen key={tripId + '/' + position} detail={d} loading={loading} busy={busy} error={error}
-    onReload={reload} onBack={() => setExtraScreen(null)}
-    onAdd={input => write('/staff/trips/' + tripId + '/walk-in', input)}
-    onAdded={updated => { setExtraScreen(null); showStopPassengers(updated.operation.currentStopPosition); }} />;
-  if (!historyOnly && extraScreen === 'seats' && d) return <CrewSeatsScreen detail={d} loading={loading} busy={busy} error={error}
-    onReload={reload} onBack={() => setExtraScreen(null)} />;
-  if (!historyOnly && extraScreen === 'qr' && d) return <CrewQrDisplayScreen detail={d} onUpdated={replace} onBack={()=>{setExtraScreen(null);reload();}}/>;
+  if (!historyOnly && extraScreen === 'qr' && d) return <CrewQrDisplayScreen detail={d} syncError={error} onBack={()=>{setExtraScreen(null);reload();}}/>;
   if (scanning && canScan) return <CrewQrScannerScreen tripId={tripId} onBack={() => { setScanning(false); setSection('passengers'); reload(); }} onUpdated={replace} />;
 
   return <View style={[s.screen, { backgroundColor: p.background }]}>
@@ -99,7 +97,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
     {d && section !== 'reports' ? <View style={[styles.tabs, { borderColor: p.border }]}>
       {([{ key: 'trip', label: 'Chuyến xe' }, { key: 'passengers', label: 'Hành khách' }] as const).map(tab => <TouchableOpacity key={tab.key}
         accessibilityRole="tab" accessibilityState={{ selected: section === tab.key, disabled: busy || reportBusy }} disabled={busy || reportBusy}
-        onPress={() => { if (tab.key === 'passengers' && atStop && !historyOnly) showStopPassengers(position); else setSection(tab.key); }}
+        onPress={() => { if (tab.key === 'passengers' && atStop && !historyOnly) showStopPassengers(); else setSection(tab.key); }}
         style={[styles.tab, { borderBottomColor: section === tab.key ? '#1D6B4F' : 'transparent' }]}>
         <Text style={{ color: section === tab.key ? p.text : p.muted, fontWeight: section === tab.key ? '700' : '500' }}>{tab.label}</Text>
       </TouchableOpacity>)}
@@ -110,9 +108,10 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
         {loading ? <ActivityIndicator /> : null}
         {error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" disabled={busy || loading} onPress={reload} /></> : null}
         {d && !loading && (atStop || inTransit) ? <Text style={[s.title, { color: p.text }]}>{inTransit ? 'Đang di chuyển đến ' + nextStop?.name : 'Đã đến ' + currentStop?.name}</Text> : null}
+        {canScan && section!=='reports' ? <ScheduleButton title="Thêm khách" secondary disabled={busy} onPress={()=>setWalkInOpen(true)}/> : null}
         {d && !loading ? section === 'passengers' ? <>
           {canScan ? <View style={s.row}><View style={{flex:1}}><ScheduleButton title="Quét QR" disabled={busy} onPress={() => setScanning(true)} /></View><View style={{flex:1}}><ScheduleButton title="Hiện QR" secondary disabled={busy} onPress={()=>setExtraScreen('qr')}/></View></View> : null}
-          <CrewPassengerList key={passengerStop + '/' + passengerStatus} detail={d} readOnly={historyOnly} initialStop={passengerStop} initialStatus={passengerStatus}
+          <CrewPassengerList key={position} detail={d} readOnly={historyOnly}
             busy={busy} onMark={(id, action) => { if (!historyOnly) void write('/staff/trips/' + tripId + '/passengers/' + id, { action }); }} />
         </> : <>
           <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -137,7 +136,7 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
               {index < d.trip.stops.length - 1 ? <Text style={[s.meta, { color: muted }]}>Thời gian rời bến: {stop.actualDepartureAt ? formatBookingTimestamp(stop.actualDepartureAt) : '—'}</Text> : null}
             </View>;
           })}
-          {!historyOnly && atStop ? <ScheduleButton title="Kiểm tra hành khách" secondary disabled={busy} onPress={() => showStopPassengers(position)} /> : null}
+          {!historyOnly && atStop ? <ScheduleButton title="Kiểm tra hành khách" secondary disabled={busy} onPress={() => showStopPassengers()} /> : null}
         </> : null}
       </ScrollView>}
     {progressAction && d && !loading && section !== 'reports' ? <View style={[styles.footer, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -145,10 +144,11 @@ export function CrewTripScreen({ tripId, initialSection, onBack, historyOnly = f
       <ScheduleButton title={busy ? 'Đang lưu…' : progressAction.label} disabled={busy || reportBusy || attendanceBlocksProgress}
         onPress={() => progress(progressAction.action, progressAction.label)} />
     </View> : null}
-    {menuOpen && !busy && !reportBusy ? <CrewTripMenu onGps={!historyOnly && d?.canDrive && d.operation.status === 'IN_PROGRESS' && d.trip.status === 'SCHEDULED' ? ()=>setExtraScreen('gps') : undefined} onClose={() => setMenuOpen(false)} onReload={reload}
-      onReport={d && section !== 'reports' ? openReport : undefined}
-      onSeats={!historyOnly && d?.canManagePassengers ? () => setExtraScreen('seats') : undefined}
-      onWalkIn={canScan ? () => { setExtraScreen('walk-in'); reload(); } : undefined} /> : null}
+    {menuOpen && !busy && !reportBusy ? <CrewTripMenu onClose={() => setMenuOpen(false)} onReload={reload}
+      onReport={d && section !== 'reports' ? openReport : undefined}/> : null}
+    {walkInOpen && d && canScan ? <CrewWalkInScreen key={tripId+'/'+position} detail={d} loading={loading} busy={busy} error={error}
+      onReload={reload} onBack={()=>setWalkInOpen(false)} onAdd={input=>write('/staff/trips/'+tripId+'/walk-in',input)}
+      onAdded={()=>{setWalkInOpen(false);showStopPassengers();}}/> : null}
   </View>;
 }
 

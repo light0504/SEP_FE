@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, TextInput, View } from 'react-native';
 import { ScheduleButton, ScheduleSelect, scheduleStyles as s, useSchedulePalette } from '../components/ScheduleControls';
-import { SubPageHeader } from '../components/SubPageHeader';
+import { CrewSheet } from '../components/CrewSheet';
 import { blocksBoarding } from '../utils/crewSeats';
-import { isCrewAtStop, passengerLabels, type CrewDetail, type CrewWalkIn } from '../types/crew';
+import { isCrewAtStop, type CrewDetail, type CrewWalkIn } from '../types/crew';
 
 interface Props {
   detail: CrewDetail; busy: boolean; loading: boolean; error: string;
@@ -29,7 +29,6 @@ export function CrewWalkInScreen({ detail, busy, loading, error, onBack, onReloa
     !detail.passengers.some(passenger => passenger.seatCode === seat.seatCode && blocksBoarding(passenger, currentStop.position, destination.position)),
   ) : [];
   const seat = available.find(item => String(item.seatId) === seatId);
-  const seatPassengers = detail.passengers.filter(passenger => passenger.seatCode === seat?.seatCode);
 
   async function add() {
     if (submitting.current || busy || loading || !canAdd || !validCode || !currentStop || !destination || !seat) return;
@@ -48,10 +47,7 @@ export function CrewWalkInScreen({ detail, busy, loading, error, onBack, onReloa
     } finally { submitting.current = false; }
   }
 
-  return <View style={[s.screen, { backgroundColor: p.background }]}>
-    <SubPageHeader title="Thêm khách vãng lai" onBack={() => { if (!busy && !submitting.current) onBack(); }} />
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={loading} enabled={!busy} onRefresh={onReload} />}>
+  return <CrewSheet title="Thêm khách vãng lai" busy={busy} onClose={onBack}>
       <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
         <Text style={[s.label, { color: p.muted }]}>Điểm đón</Text>
         <Text style={[s.title, { color: p.text }]}>{currentStop?.name || '—'}</Text>
@@ -68,16 +64,8 @@ export function CrewWalkInScreen({ detail, busy, loading, error, onBack, onReloa
       <ScheduleSelect label="Ghế trống" value={seatId} options={available.map(item => ({ value: String(item.seatId), label: item.seatCode }))}
         disabled={!canAdd || busy || loading || !destination || !available.length} onChange={setSeatId} />
       {destination && !loading && !available.length ? <Text style={s.error}>Không còn ghế trống trên chặng này.</Text> : null}
-      {seat && seatPassengers.length ? <View style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
-        <Text style={[s.label, { color: p.muted }]}>Các lượt trên ghế {seat.seatCode}</Text>
-        {seatPassengers.map(passenger => <Text key={passenger.bookingId} style={[s.meta, { color: p.text }]}>
-          {passenger.boardingStop} → {passenger.alightingStop} · {passengerLabels[passenger.status] || passenger.status}
-        </Text>)}
-      </View> : null}
       {error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Tải lại" secondary disabled={busy || loading} onPress={onReload} /></> : null}
-    </ScrollView>
-    <View style={{ padding: 16, borderTopWidth: 1, borderColor: p.border, backgroundColor: p.surface }}>
+
       <ScheduleButton title={busy ? 'Đang ghi nhận…' : 'Xác nhận lên xe'} disabled={busy || loading || !canAdd || !validCode || !destination || !seat} onPress={() => void add()} />
-    </View>
-  </View>;
+  </CrewSheet>;
 }
