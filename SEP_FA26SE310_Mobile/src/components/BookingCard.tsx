@@ -35,7 +35,7 @@ export function BookingCard({ booking, onCancel, onOpenQr, onFeedback, busy = fa
       <Text style={styles.toggleText}>{expanded ? 'Thu gọn ⌃' : 'Chi tiết ⌄'}</Text>
     </TouchableOpacity>
     {expanded ? <View style={[styles.details, palette && { borderTopColor: palette.border }]}>
-      {!cancelled&&!booking.alightedAt&&['RESERVED','CHECKED_IN'].includes(booking.status)?<TripTrackingPanel bookingId={booking.bookingId}/>:null}
+      {!cancelled&&!booking.alightedAt&&['RESERVED','CHECKED_IN'].includes(booking.status)?<TripTrackingPanel bookingId={booking.bookingId} phase={booking.status}/>:null}
       {booking.semesterName ? <Detail label="Học kỳ" value={booking.semesterName} isDarkMode={isDarkMode} /> : null}
       {['TRIP_CANCELLED','TRIP_EXPIRED'].includes(booking.cancellationReason??'') && booking.cancellationNote ? <Text style={styles.cancelText}>{booking.cancellationNote}</Text> : null}
       <Detail label="Đặt lúc" value={formatBookingTimestamp(booking.reservedAt)} isDarkMode={isDarkMode} />

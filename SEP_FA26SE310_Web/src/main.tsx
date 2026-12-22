@@ -11,4 +11,14 @@ favicon.rel = 'icon'
 favicon.href = logo
 document.head.appendChild(favicon)
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+const LocalPage = import.meta.env.DEV
+  ? location.pathname === '/local/route-import'
+    ? React.lazy(() => import('./pages/RouteImportPage'))
+    : location.pathname === '/local/tracking-preview'
+      ? React.lazy(() => import('./pages/TrackingPreviewPage'))
+      : null
+  : null;
+
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{LocalPage
+  ? <React.Suspense fallback={<p>Đang tải…</p>}><LocalPage/></React.Suspense>
+  : <App/>}</React.StrictMode>)

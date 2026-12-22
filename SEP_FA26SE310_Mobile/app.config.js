@@ -6,6 +6,7 @@ module.exports = ({ config }) => {
     plugins: [
       ...(config.plugins || []),
       'expo-secure-store',
+      'expo-notifications',
       ...(iosClientId ? [['@react-native-google-signin/google-signin', {
         iosUrlScheme: iosClientId.split('.').reverse().join('.'),
       }]] : []),

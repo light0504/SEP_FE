@@ -1,13 +1,15 @@
 import React from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
-import { PreferredStopSetting } from '../components/PreferredStopSetting';
 import { useAppContext } from '../context/AppContext';
 import { colors } from '../theme/colors';
 import { darkPalette } from '../theme/darkPalette';
 
-export function ProfileScreen() {
-  const { profile, isDarkMode, toggleDarkMode, signOut, isSigningOut, role } = useAppContext();
+import { TripReminderSetting } from '../components/TripReminderSetting';
+import type { ReminderSettings } from '../hooks/useTripReminders';
+
+export function ProfileScreen({reminders}: {reminders:ReminderSettings}) {
+  const { profile, isDarkMode, toggleDarkMode, signOut, isSigningOut } = useAppContext();
   const palette = isDarkMode ? darkPalette : null;
 
   return (
@@ -34,7 +36,7 @@ export function ProfileScreen() {
             accessibilityLabel="Bật hoặc tắt giao diện tối"
           />
         </View>
-        {role === 'student' || role === 'lecturer' ? <PreferredStopSetting /> : null}
+        <TripReminderSetting settings={reminders}/>
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isSigningOut, busy: isSigningOut }} disabled={isSigningOut} onPress={() => { void signOut(); }} style={[styles.logoutButton, palette && { backgroundColor: palette.surface, borderColor: palette.border }, isSigningOut && styles.logoutDisabled]}>
         {isSigningOut ? <ActivityIndicator color="#C34C4C" /> : null}

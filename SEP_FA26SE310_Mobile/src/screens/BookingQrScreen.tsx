@@ -5,6 +5,7 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useAppContext } from '../context/AppContext';
 import { ScheduleButton, scheduleStyles as s, useSchedulePalette } from '../components/ScheduleControls';
 import type { StudentBooking } from '../types/studentBookings';
+import { emitTravelUpdate } from '../services/travelUpdates';
 import { useRotatingQr } from '../hooks/useRotatingQr';
 import { bookingStatusLabel, formatBookingTimestamp } from '../utils/bookingPresentation';
 
@@ -21,7 +22,7 @@ export function BookingQrScreen({booking,onBack,onScanDriver}:{booking:StudentBo
   if(!active||!reserved)return;
   const controller=new AbortController();let statusTimer:ReturnType<typeof setTimeout>|undefined;
   const status=async()=>{
-   try{const next=await apiGet<StudentBooking>('/student/bookings/'+booking.bookingId,controller.signal);if(!controller.signal.aborted){setCurrent(next);setStatusError('');}}catch(reason){if(!controller.signal.aborted)setStatusError(reason instanceof Error?reason.message:'Chưa cập nhật được trạng thái đặt chỗ.');}
+   try{const next=await apiGet<StudentBooking>('/student/bookings/'+booking.bookingId,controller.signal);if(!controller.signal.aborted){setCurrent(next);setStatusError('');if(next.status!=='RESERVED')emitTravelUpdate();}}catch(reason){if(!controller.signal.aborted)setStatusError(reason instanceof Error?reason.message:'Chưa cập nhật được trạng thái đặt chỗ.');}
    if(!controller.signal.aborted)statusTimer=setTimeout(()=>void status(),5000);
   };
   void status();

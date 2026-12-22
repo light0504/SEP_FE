@@ -1,3 +1,4 @@
+import { notifyTravelUpdate } from './travelUpdates';
 import { compactRequestPath } from './requestPath'
 import { localizeUserMessage } from '../utils/localizeUserMessage';
 import type { AuthSession } from './authService';
@@ -169,6 +170,7 @@ export function createAuthenticatedPut(getSession: () => AuthSession | null, ref
   return async <T>(path: string, body: unknown, signal?: AbortSignal) => {
     const value = await request<T>(path, { method: 'PUT', body, signal });
     invalidateReferencesAfterWrite(path);
+    notifyTravelUpdate(path);
     return value;
   };
 }
@@ -178,6 +180,7 @@ export function createAuthenticatedPost(getSession: () => AuthSession | null, re
   return async <T>(path: string, body: unknown, signal?: AbortSignal) => {
     const value = await request<T>(path, { method: 'POST', body, signal });
     invalidateReferencesAfterWrite(path);
+    notifyTravelUpdate(path);
     return value;
   };
 }

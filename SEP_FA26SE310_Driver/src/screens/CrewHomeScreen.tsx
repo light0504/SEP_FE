@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, BackHandler, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { DashboardTile } from '../components/DashboardTile';
 import { DriverReportsScreen } from './DriverReportsScreen';
 import { ScheduleButton, useSchedulePalette, scheduleStyles as s } from '../components/ScheduleControls';
@@ -12,21 +12,37 @@ import { formatBookingTimestamp } from '../utils/bookingPresentation';
 import { DriverHistoryScreen } from './DriverHistoryScreen';
 import { ProfileScreen } from './ProfileScreen';
 import { CrewTripScreen } from './CrewTripScreen';
-import {connectGps,gpsState,startTripGps, type CompanionState} from '../services/gpsCompanion';
+import { departureTimestamp, useTripReminders } from '../hooks/useTripReminders';
 
 export function CrewHomeScreen() {
-  const { profile, apiPost } = useAppContext();
-  const [gps,setGps]=useState<CompanionState|null>(null);
-  const [gpsBusy,setGpsBusy]=useState(false);
-  useEffect(()=>{let alive=true; const check=()=>void gpsState().then(v=>{if(alive)setGps(v)}).catch(()=>{if(alive)setGps(null)});check();const sub=AppState.addEventListener('change',stage=>{if(stage==='active')check()});return()=>{alive=false;sub.remove()};},[]);
+  const { profile } = useAppContext();
   const p = useSchedulePalette();
   const [page, setPage] = useState<'home' | 'schedule' | 'profile' | 'history' | 'reports'>('home');
   const [filter, setFilter] = useState<'today' | 'upcoming'>('today');
   const [selected, setSelected] = useState<number | null>(null);
-  const today = getTodayDate();
-  const to = page === 'home' || filter === 'today' ? today : addCalendarDays(today, 30);
-  const { data, loading, error, reload } = useCrewData<CrewTrip[]>('/staff/schedule?from=' + today + '&to=' + to);
+  const [now, setNow] = useState(Date.now());
+  const today = getTodayDate(new Date(now));
+  const { data, loading, error, reload } = useCrewData<CrewTrip[]>('/staff/schedule?from=' + today + '&to=' + addCalendarDays(today, 30));
   const refresh = reload;
+  const active = (data || []).filter(t => t.trip.status === 'SCHEDULED' && t.operation.status === 'IN_PROGRESS');
+  const upcoming = (data || []).filter(t => ['SCHEDULED','PAUSED'].includes(t.trip.status) && t.operation.status === 'READY' && (t.trip.classEndsAt ? departureTimestamp(t.trip.classEndsAt) > now : t.trip.date >= today))
+    .sort((a,b) => (a.trip.date + a.trip.time).localeCompare(b.trip.date + b.trip.time));
+  const reminders = useTripReminders(profile.email, data ? upcoming.filter(t=>t.trip.status==='SCHEDULED'&&departureTimestamp(t.trip.date + 'T' + t.trip.time)>now).map(({trip}) => ({
+    id: trip.tripId, departureMs: departureTimestamp(trip.date + 'T' + trip.time),
+    body: trip.routeName + ' · ' + trip.time.slice(0,5) + ' · ' + trip.vehicle,
+  })) : null);
+  const trips = page === 'home' ? [...active, ...upcoming.filter(t=>t.trip.status==='SCHEDULED')].slice(0,1)
+    : [...active, ...upcoming.filter(t => filter === 'upcoming' || t.trip.date === today)];
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') setNow(Date.now()); });
+    return () => { clearInterval(timer); subscription.remove(); };
+  }, []);
+  useEffect(() => {
+    if (selected !== null) return;
+    const timer = setInterval(() => { if (AppState.currentState === 'active') refresh(); }, 120_000);
+    return () => clearInterval(timer);
+  }, [selected,refresh]);
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (selected !== null) {
@@ -46,20 +62,14 @@ export function CrewHomeScreen() {
   if (page === 'reports') return <DriverReportsScreen onBack={() => setPage('home')} />;
   if (page === 'history') return <DriverHistoryScreen onBack={() => setPage('home')} />;
   if (selected !== null) return <CrewTripScreen key={selected} tripId={selected} initialSection="trip" onBack={() => { setSelected(null); refresh(); }} />;
-  const trips = [...(data || [])].sort((a, b) => (a.trip.date + a.trip.time).localeCompare(b.trip.date + b.trip.time));
 
   return <View style={[s.screen, { backgroundColor: p.background }]}>
-    {page === 'profile' ? <ProfileScreen /> : <>
+    {page === 'profile' ? <ProfileScreen reminders={reminders} activeTripId={active[0]?.trip.tripId} /> : <>
       <View style={styles.header}><Image source={require('../assets/logo.png')} style={styles.logo} /><View style={{ flex: 1 }}><Text style={styles.name}>{profile.name}</Text><Text style={styles.role}>Tài xế</Text></View></View>
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}>
-        {page==='home' ? <ScheduleButton title={gpsBusy?'Đang kết nối…':gps?.running?'GPS đang hoạt động':gps?.paired?'FBus GPS đã kết nối':'Kết nối FBus GPS'} secondary={!!gps?.paired} disabled={gpsBusy} onPress={async()=>{
-            setGpsBusy(true);
-            try {const active=trips.find(t=>t.trip.status==='SCHEDULED'&&t.operation.status==='IN_PROGRESS');if(active)await startTripGps(active.trip.tripId,apiPost);else await connectGps();}
-            catch(e){Alert.alert('GPS',e instanceof Error?e.message:'Không thể kết nối FBus GPS.');}finally{setGpsBusy(false);}
-          }}/> : null}
-        <View style={s.row}><Text style={[s.title, { color: p.text }]}>{page === 'home' ? 'Chuyến hôm nay' : 'Chuyến được phân công'}</Text><TouchableOpacity accessibilityRole="button" disabled={loading} onPress={refresh} style={{ padding: 10 }}><Text style={{ color: p.text }}>Tải lại</Text></TouchableOpacity></View>
+        <View style={s.row}><Text style={[s.title, { color: p.text }]}>{page === 'home' ? (active.length ? 'Chuyến đang thực hiện' : trips[0]?.trip.date === today ? 'Chuyến hôm nay' : 'Chuyến sắp tới') : 'Chuyến được phân công'}</Text><TouchableOpacity accessibilityRole="button" disabled={loading} onPress={refresh} style={{ padding: 10 }}><Text style={{ color: p.text }}>Tải lại</Text></TouchableOpacity></View>
         {page === 'schedule' ? <View style={s.chips}>{([{ key: 'today', label: 'Hôm nay' }, { key: 'upcoming', label: 'Sắp tới' }] as const).map(item => <TouchableOpacity key={item.key} accessibilityRole="button" accessibilityState={{ selected: filter === item.key }} onPress={() => setFilter(item.key)} style={[s.chip, { borderColor: p.border, backgroundColor: filter === item.key ? '#1D6B4F' : p.surface }]}><Text style={{ color: filter === item.key ? '#fff' : p.text }}>{item.label}</Text></TouchableOpacity>)}</View> : null}
-        {loading ? <ActivityIndicator style={{ padding: 30 }} /> : error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={refresh} /></>
+        {loading && !data ? <ActivityIndicator style={{ padding: 30 }} /> : error ? <><Text accessibilityRole="alert" style={s.error}>{error}</Text><ScheduleButton title="Thử lại" onPress={refresh} /></>
           : !trips.length ? <Text style={[s.meta, { color: p.muted }]}>Chưa có chuyến được phân công.</Text>
           : trips.map(({ trip: t, operation: o }) => <TouchableOpacity key={t.tripId} accessibilityRole="button" onPress={() => setSelected(t.tripId)} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Text style={[s.title, { color: p.text }]}>{t.routeName}</Text>

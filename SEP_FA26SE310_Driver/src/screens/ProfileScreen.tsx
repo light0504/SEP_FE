@@ -1,13 +1,37 @@
-import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { useAppContext } from '../context/AppContext';
 import { colors } from '../theme/colors';
 import { darkPalette } from '../theme/darkPalette';
 
-export function ProfileScreen() {
-  const { profile, isDarkMode, toggleDarkMode, signOut, isSigningOut } = useAppContext();
+import { TripReminderSetting } from '../components/TripReminderSetting';
+import type { ReminderSettings } from '../hooks/useTripReminders';
+import { connectGps, gpsState, startTripGps, type CompanionState } from '../services/gpsCompanion';
+import { ScheduleButton } from '../components/ScheduleControls';
+
+export function ProfileScreen({reminders,activeTripId}: {reminders:ReminderSettings;activeTripId?:number}) {
+  const { profile, isDarkMode, toggleDarkMode, signOut, isSigningOut, apiPost } = useAppContext();
   const palette = isDarkMode ? darkPalette : null;
+
+  const [gps,setGps]=useState<CompanionState|null>(null);
+  const [gpsBusy,setGpsBusy]=useState(false);
+  useEffect(()=>{
+    let alive=true;
+    const check=()=>void gpsState().then(state=>{if(alive)setGps(state)}).catch(()=>{if(alive)setGps(null)});
+    check();
+    const sub=AppState.addEventListener('change',state=>{if(state==='active')check()});
+    return()=>{alive=false;sub.remove();};
+  },[]);
+  async function connect() {
+    setGpsBusy(true);
+    try {
+      if(activeTripId) await startTripGps(activeTripId,apiPost);
+      else await connectGps();
+      setGps(await gpsState());
+    } catch(error) { Alert.alert('GPS',error instanceof Error?error.message:'Không thể kết nối FBus GPS.'); }
+    finally {setGpsBusy(false);}
+  }
 
   return (
     <ScrollView style={[styles.screen, palette && { backgroundColor: palette.background }]} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
@@ -33,6 +57,8 @@ export function ProfileScreen() {
             accessibilityLabel="Bật hoặc tắt giao diện tối"
           />
         </View>
+        <TripReminderSetting settings={reminders}/>
+        <ScheduleButton title={gpsBusy?'Đang kết nối…':gps?.running?'GPS đang hoạt động':gps?.paired?'FBus GPS đã kết nối':'Kết nối FBus GPS'} secondary={!!gps?.paired} disabled={gpsBusy} onPress={connect}/>
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isSigningOut, busy: isSigningOut }} disabled={isSigningOut} onPress={() => { void signOut(); }} style={[styles.logoutButton, palette && { backgroundColor: palette.surface, borderColor: palette.border }, isSigningOut && styles.logoutDisabled]}>
         {isSigningOut ? <ActivityIndicator color="#C34C4C" /> : null}

@@ -3,12 +3,31 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useAppContext } from '../context/AppContext';
 import { useSchedulePalette } from './ScheduleControls';
 import type { PassengerEta } from '../types/tracking';
-import { ApiError } from '../services/apiClient';
+import { ApiError, type AuthenticatedGet } from '../services/apiClient';
 
 const REFRESH_MS = 30_000;
 
-export function TripTrackingPanel({bookingId}: {bookingId: number}) {
-  const {apiGet}=useAppContext();
+type EtaEntry = { result?: PassengerEta; expiresAt: number; pending?: Promise<PassengerEta> };
+const caches = new WeakMap<AuthenticatedGet, Map<string,EtaEntry>>();
+function getCachedEta(request:AuthenticatedGet,key:string,bookingId:number) {
+  let cache=caches.get(request);
+  if(!cache){cache=new Map();caches.set(request,cache);}
+  const existing=cache.get(key);
+  if(existing?.pending)return existing.pending;
+  if(existing?.result&&existing.expiresAt>Date.now())return Promise.resolve(existing.result);
+  if(cache.size>=64)for(const [id,entry] of cache)if(!entry.pending&&entry.expiresAt<=Date.now())cache.delete(id);
+  const entry:EtaEntry={expiresAt:0};
+  const pending=request<PassengerEta>('/student/bookings/'+bookingId+'/eta').then(result=>{
+    entry.result=result;entry.expiresAt=Date.now()+REFRESH_MS;
+    return result;
+  }).finally(()=>{entry.pending=undefined;});
+  entry.pending=pending;cache.set(key,entry);
+  return pending;
+}
+
+export function TripTrackingPanel({bookingId,phase}: {bookingId: number;phase?:string}) {
+  const {apiGet,profile}=useAppContext();
+  const cacheKey=profile.email+":"+bookingId+":"+(phase??"");
   const palette=useSchedulePalette();
   const [eta,setEta]=useState<PassengerEta|null>(null);
 
@@ -22,7 +41,7 @@ export function TripTrackingPanel({bookingId}: {bookingId: number}) {
       if(controller.signal.aborted||loading||finished||AppState.currentState!=='active')return;
       loading=true;
       try{
-        const result=await apiGet<PassengerEta>('/student/bookings/'+bookingId+'/eta',controller.signal);
+        const result=await getCachedEta(apiGet,cacheKey,bookingId);
         if(controller.signal.aborted)return;
         setEta(result);
         finished=result.status==='FINISHED';
@@ -45,7 +64,7 @@ export function TripTrackingPanel({bookingId}: {bookingId: number}) {
     });
     void load();
     return()=>{controller.abort();clearTimeout(timer);subscription.remove();};
-  },[apiGet,bookingId]);
+  },[apiGet,bookingId,cacheKey]);
 
   if(eta?.status==='FINISHED')return null;
   const arrival=eta?.arrivalAt?new Date(eta.arrivalAt):null;

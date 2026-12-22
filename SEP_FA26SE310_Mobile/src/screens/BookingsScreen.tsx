@@ -1,4 +1,3 @@
-import { PassengerHistoryScreen } from './PassengerHistoryScreen';
 import { SemesterFilter } from '../components/SemesterFilter';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -21,7 +20,6 @@ export function BookingsScreen({ onFindTrips }: Props) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
   const { bookings: allBookings, loading, error, reload } = useMyBookings();
-  const [history,setHistory]=useState(false);
   const bookings=allBookings.filter(item=>item.status==='RESERVED'&&(!!item.departureAt&&Date.parse(item.departureAt+'+07:00')>Date.now()||item.executionStatus==='IN_PROGRESS')||item.status==='CHECKED_IN'&&!item.alightedAt&&item.executionStatus!=='COMPLETED');
   const totalPages = Math.ceil(bookings.length / LIST_PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(0, totalPages - 1));
@@ -45,13 +43,13 @@ export function BookingsScreen({ onFindTrips }: Props) {
   ]);
 
 
-  if(history)return <PassengerHistoryScreen onBack={()=>{setHistory(false);reload();}}/>;
   if(qrBooking&&scanningDriver)return <BookingDriverScannerScreen booking={qrBooking} onBack={()=>setScanningDriver(false)} onDone={()=>{setScanningDriver(false);setQrBooking(null);reload();}}/>;
   if(qrBooking) return <BookingQrScreen booking={qrBooking} onScanDriver={()=>setScanningDriver(true)} onBack={()=>{setScanningDriver(false);setQrBooking(null);reload();}}/>;
 
   return <ScrollView ref={scrollRef} style={isDarkMode && { backgroundColor: darkPalette.background }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.green} colors={[colors.green]} />}>
-    <AppHeader title="Chỗ của tôi" /><TouchableOpacity accessibilityRole="button" disabled={cancelling} onPress={()=>setHistory(true)} style={styles.reloadButton}><Text style={styles.reloadText}>Lịch sử ›</Text></TouchableOpacity><SemesterFilter disabled={cancelling}/>
+    <AppHeader title="Chỗ của tôi" />
+    <SemesterFilter disabled={cancelling}/>
     <View style={styles.listHeading}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={reload} style={[styles.reloadButton, loading && styles.reloadDisabled]}><Text style={styles.reloadText}>↻ Tải lại</Text></TouchableOpacity>
     </View>
